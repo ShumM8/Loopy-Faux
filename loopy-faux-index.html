@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loopy Faux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* one visual world: a dark tape deck, oxide-brown tape, amber lamps, red record */
+  --deck: #141513;
+  --panel: #1d1e1b;
+  --edge: #34352f;
+  --ink: #e6e1d3;
+  --dim: #8d8a7e;
+  --oxide: #6b4527;
+  --amber: #e8a33d;
+  --rec: #e0482f;
+  --font-display: "DM Serif Display", Georgia, serif;
+  --font-body: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--deck); color: var(--ink); font-family: var(--font-body); font-size: 14px; -webkit-tap-highlight-color: transparent; }
+body { padding: 12px 16px 40px; max-width: 1600px; margin: 0 auto; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 30px; margin: 0; letter-spacing: -0.5px; text-wrap: balance; }
+h1 span { color: var(--amber); }
+.tag { color: var(--dim); font-size: 12px; }
+.note { margin: 12px 0 0; padding: 10px 12px; border: 1px dashed var(--edge); border-radius: 8px; color: var(--dim); font-size: 12px; line-height: 1.5; }
+.note b { color: var(--ink); font-weight: 500; }
+
+.master { margin-top: 16px; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 14px; display: grid; gap: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.knobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px 16px; }
+
+label.sl { display: grid; gap: 4px; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+label.sl output { color: var(--ink); font-variant-numeric: tabular-nums; float: right; text-transform: none; letter-spacing: 0; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--edge); border-radius: 2px; }
+input[type=range]::-moz-range-track { height: 4px; background: var(--edge); border-radius: 2px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--ink); border: 3px solid var(--deck); box-shadow: 0 0 0 1px var(--edge); }
+input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--ink); border: 3px solid var(--deck); }
+
+button { font: inherit; font-size: 12px; color: var(--ink); background: #262722; border: 1px solid var(--edge); border-radius: 8px; padding: 9px 12px; cursor: pointer; min-height: 38px; letter-spacing: 0.04em; }
+button:active { transform: translateY(1px); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+button.on { background: var(--amber); color: #1a1408; border-color: var(--amber); }
+button.rec { background: var(--rec); border-color: var(--rec); color: #fff; }
+button[disabled] { opacity: 0.4; }
+.seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+
+.tracks { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.track { background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 14px; display: grid; gap: 12px; position: relative; }
+.track.recording { border-color: var(--rec); }
+.track.dub { border-color: var(--amber); }
+.thead { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.thead strong { font-family: var(--font-display); font-weight: 400; font-size: 20px; letter-spacing: 0; }
+.status { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
+.status .lamp { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--edge); margin-right: 6px; vertical-align: 0; }
+.recording .lamp { background: var(--rec); box-shadow: 0 0 8px var(--rec); }
+.playing .lamp { background: #7fbf6a; }
+.dub .lamp { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+.reels { display: flex; justify-content: space-between; align-items: center; height: 84px; position: relative; }
+.reels svg { width: 84px; height: 84px; }
+.reels canvas { position: absolute; left: 84px; right: 84px; top: 26px; height: 32px; width: calc(100% - 168px); }
+.trim { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; align-items: center; }
+.trim .tt { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.trim button { padding: 6px 10px; min-height: 34px; }
+.bpm { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--edge); border-radius: 8px; background: #181916; }
+.bpmOut { font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.bpmOut b { font-size: 20px; font-weight: 600; color: var(--amber); }
+.bpmOut .alt { color: var(--dim); font-size: 11px; }
+.bpmOut .alt button { padding: 2px 8px; min-height: 26px; font-size: 11px; margin: 2px 2px 0 0; }
+.fit { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center; }
+.fit input, .fit select { font: inherit; font-size: 13px; color: var(--ink); background: #262722; border: 1px solid var(--edge); border-radius: 8px; padding: 7px 8px; min-height: 36px; width: 100%; min-width: 0; }
+.bm input { font: inherit; font-size: 15px; font-weight: 600; color: var(--amber); background: #262722; border: 1px solid var(--edge); border-radius: 8px; padding: 7px 8px; min-height: 38px; width: 90px; text-align: center; font-variant-numeric: tabular-nums; }
+.bm #bpmDown, .bm #bpmUp { width: 38px; font-size: 16px; padding: 0; }
+.proj input[type=text] { font: inherit; font-size: 13px; color: var(--ink); background: #262722; border: 1px solid var(--edge); border-radius: 8px; padding: 7px 10px; min-height: 38px; flex: 1 1 140px; min-width: 0; }
+.wrapRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wrapHelp { font-size: 11px; color: var(--dim); flex: 1 1 140px; }
+.modeRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.modeHelp { font-size: 11px; color: var(--dim); flex: 1 1 140px; }
+details.auto { border-top: 1px dashed var(--edge); padding-top: 8px; }
+details.auto summary { cursor: pointer; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; padding: 6px 0; list-style-position: inside; }
+details.auto summary .autoCount { color: var(--amber); text-transform: none; letter-spacing: 0; }
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 10px; }
+.chip { padding: 6px 4px; min-height: 34px; font-size: 11px; position: relative; }
+.chip.lit::after { content: ''; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+.chip.sel { border-color: var(--ink); background: #33342e; }
+.laneEd { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--edge); border-radius: 8px; background: #181916; }
+.laneEd strong { font-family: var(--font-display); font-weight: 400; font-size: 18px; }
+.laneViz { width: 100%; height: 46px; display: block; border-radius: 6px; background: #0e0f0d; }
+.laneEd select { font: inherit; font-size: 13px; color: var(--ink); background: #262722; border: 1px solid var(--edge); border-radius: 8px; padding: 7px 8px; min-height: 36px; text-transform: none; letter-spacing: 0; }
+.laneNote { margin: 0; font-size: 11px; color: var(--dim); line-height: 1.45; }
+.laneNote:empty { display: none; }
+.matchRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.matchInfo { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.strip { width: 100%; height: 72px; display: block; border-radius: 6px; background: #0e0f0d; touch-action: none; }
+
+.big { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.big button { min-height: 52px; font-size: 14px; font-weight: 600; }
+.small { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.small button { padding: 8px 4px; }
+.wearbox { display: grid; gap: 6px; padding-top: 4px; border-top: 1px dashed var(--edge); }
+.wearbox .row { justify-content: space-between; }
+.wearbox p { margin: 0; font-size: 11px; color: var(--dim); line-height: 1.45; }
+.hidden { display: none !important; }
+input[type=file] { display: none; }
+
+#start { position: fixed; inset: 0; background: rgba(10,10,9,0.92); display: grid; place-items: center; z-index: 10; padding: 24px; }
+#start .card { max-width: 420px; text-align: center; display: grid; gap: 14px; }
+#start h2 { font-family: var(--font-display); font-weight: 400; font-style: italic; font-size: 34px; margin: 0; }
+#start p { color: var(--dim); line-height: 1.55; margin: 0; }
+#start button { font-size: 15px; padding: 14px 20px; background: var(--amber); color: #1a1408; border: 0; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--deck); padding: 10px 14px; border-radius: 8px; font-size: 12px; z-index: 20; max-width: 90vw; }
+
+/* ---- compact layout: four loops across on a wide screen, two on a tablet in portrait ---- */
+.note { margin-top: 8px; padding: 6px 10px; cursor: pointer; }
+.master { margin-top: 10px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.master > .row { flex: 0 1 auto; gap: 6px; }
+.master > .row.proj { flex: 1 1 320px; }
+.master > .knobs { flex: 1 1 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 14px; }
+@media (max-width: 760px) { .master > .knobs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.master button { min-height: 34px; padding: 6px 10px; }
+.tracks { margin-top: 10px; gap: 10px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 600px) { .tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .tracks { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.track { padding: 10px; gap: 8px; align-content: start; }
+.thead strong { font-size: 18px; }
+.reels { height: 50px; }
+.reels svg { width: 50px; height: 50px; }
+.reels canvas { left: 50px; right: 50px; width: calc(100% - 100px); top: 15px; height: 20px; }
+.strip { height: 60px; }
+.trim { grid-template-columns: 1fr auto auto auto; gap: 4px; }
+.trim .tt { font-size: 10px; line-height: 1.2; }
+.trim button { padding: 4px 7px; min-height: 30px; font-size: 11px; }
+.big { gap: 6px; }
+.big button { min-height: 44px; font-size: 13px; padding: 6px; }
+.small { gap: 4px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.small button.solo.on { background: #7fbf6a; border-color: #7fbf6a; color: #10200b; }
+.track.silenced .reels, .track.silenced .strip { opacity: 0.4; }
+.small button, .snaps button { padding: 6px 2px; min-height: 32px; font-size: 11px; }
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.snaps { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 4px; align-items: center; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; }
+.tab { border: 0; border-radius: 0; min-height: 34px; padding: 6px 2px; font-size: 11px; position: relative; background: #22231f; }
+.tab + .tab { border-left: 1px solid var(--edge); }
+.tab.sel { background: #3a3b34; color: var(--ink); }
+.tab.lit::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+.tab .autoCount { color: var(--amber); }
+.panel { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--edge); border-radius: 8px; background: #181916; }
+.knobs.two { grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.panel .bpmOut .alt button { margin-top: 3px; }
+.fit { grid-template-columns: 1fr 1fr auto; }
+.lenBox { display: grid; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--edge); }
+.lenNow { font-size: 11px; font-variant-numeric: tabular-nums; }
+.lenRow { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.lenBox select, .lenBox input { font: inherit; font-size: 12px; color: var(--ink); background: #262722; border: 1px solid var(--edge); border-radius: 8px; padding: 7px 8px; min-height: 36px; width: 100%; min-width: 0; }
+.lenTap.on { background: var(--rec); border-color: var(--rec); color: #fff; }
+.lenHelp { margin: 0; font-size: 11px; color: var(--dim); line-height: 1.45; }
+.wearActs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wearActs .restoreBtn { grid-column: 1 / -1; }
+.wearActs button { min-height: 34px; padding: 6px; font-size: 11px; }
+.wearInfo { font-size: 11px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.wearHelp { margin: 0; font-size: 11px; color: var(--dim); line-height: 1.45; }
+.laneEd { padding: 0; border: 0; background: none; }
+.chips { margin: 0; gap: 4px; }
+label.sl { gap: 2px; font-size: 10px; }
+input[type=range] { height: 26px; }
+@media (prefers-reduced-motion: reduce) { .reels svg g { transition: none; } }
+</style>
+</head>
+<body>
+
+<div id="start">
+  <div class="card">
+    <h2>Loopy Faux</h2>
+    <p>Four tape loops. Varispeed, reverse, wow and flutter, sound on sound. Turn on wear for a loop and the tape slowly sheds oxide every time it passes the head.</p>
+    <button id="startBtn">Thread the tape</button>
+  </div>
+</div>
+
+<header>
+  <h1>Loopy <span>Faux</span></h1>
+  <div class="tag">four-track tape loop machine</div>
+</header>
+<p class="note" id="micNote"></p>
+
+<section class="master" aria-label="Master section">
+  <div class="row">
+    <span class="tag">Record from</span>
+    <div class="seg" role="group" aria-label="Record source">
+      <button id="srcMic">Mic</button>
+      <button id="srcMix">Bounce mix</button>
+    </div>
+    <button id="monBtn" title="Hear the mic through the speakers. Use headphones.">Monitor</button>
+    <button id="syncBtn" title="New recordings snap to whole multiples of the first loop's length">Snap rec length</button>
+  </div>
+  <div class="row proj">
+    <span class="tag">Project</span>
+    <input type="text" id="projName" value="Untitled tape" maxlength="60" aria-label="Project name">
+    <button id="projSave">Save project</button>
+    <button id="projOpen">Open project</button>
+    <input type="file" id="projFile">
+  </div>
+  <div class="row bm">
+    <span class="tag">Beat match</span>
+    <button id="bpmDown" aria-label="Slower by 1 BPM">−</button>
+    <input type="number" inputmode="decimal" id="masterBpm" min="30" max="300" step="0.1" placeholder="BPM" aria-label="Master tempo in BPM">
+    <button id="bpmUp" aria-label="Faster by 1 BPM">+</button>
+    <button id="useTap">Use tap</button>
+  </div>
+  <div class="row acts">
+    <button id="startAllBtn">▶ Start all</button>
+    <button id="allBtn">■ Stop all</button>
+    <button id="demoBtn">Load demo tape</button>
+    <button id="toneBtn">Test sound</button>
+    <button id="tapBtn">Tap tempo</button>
+    <button id="bounceRec">● Record output</button>
+    <button id="saveBtn" class="hidden">Save recording</button>
+    <span class="tag" id="recTime"></span>
+  </div>
+  <div class="knobs">
+    <label class="sl" for="fb">Sound on sound <output id="fbO"></output><input type="range" id="fb" min="0" max="1" step="0.01" value="0.85"></label>
+    <label class="sl" for="sat">Saturation <output id="satO"></output><input type="range" id="sat" min="0" max="1" step="0.01" value="0.3"></label>
+    <label class="sl" for="tone">Tone <output id="toneO"></output><input type="range" id="tone" min="0" max="1" step="0.01" value="0.75"></label>
+    <label class="sl" for="space">Space <output id="spaceO"></output><input type="range" id="space" min="0" max="1" step="0.01" value="0.25"></label>
+    <label class="sl" for="hiss">Hiss <output id="hissO"></output><input type="range" id="hiss" min="0" max="1" step="0.01" value="0.1"></label>
+    <label class="sl" for="vol">Master <output id="volO"></output><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"></label>
+  </div>
+</section>
+
+<section class="tracks" id="tracks"></section>
+
+<script>
+(() => {
+const N = 4, MAXSEC = 60, MAXLEN = 600;  // recordings start with 60 s of tape and grow; any loop can be up to 10 minutes
+let ctx, proc, micStream = null, micSrc = null, mediaDest, satNode, toneNode, wetGain, dryGain, hissGain, masterGain, convolver;
+let SR = 48000;
+let source = 'mic', monitor = false, sync = false, feedback = 0.85;
+let micOK = false;
+const $ = id => document.getElementById(id);
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3200);
+}
+
+/* ---------- automation definitions ---------- */
+const LANES = [
+  { key: 'speed',  name: 'Speed',  fmt: d => '×' + Math.pow(2, -d).toFixed(2) + ' to ×' + Math.pow(2, d).toFixed(2) },
+  { key: 'pitch',  name: 'Pitch',  fmt: d => '±' + (d * 24).toFixed(1) + ' semitones' },
+  { key: 'volume', name: 'Volume', fmt: d => Math.round(d * 100) + '% swing' },
+  { key: 'pan',    name: 'Pan',    fmt: d => Math.round(d * 100) + '% left/right' },
+  { key: 'cutoff', name: 'Filter', fmt: d => '±' + (d * 5).toFixed(1) + ' octaves' },
+  { key: 'wow',    name: 'Wow',    fmt: d => '±' + Math.round(d * 100) + '%' },
+  { key: 'wear',   name: 'Wear',   fmt: d => '±' + Math.round(d * 100) + '% (wear must be on)' },
+  { key: 'reverb', name: 'Reverb', fmt: d => '±' + Math.round(d * 100) + '% send' },
+];
+const SHAPES = [
+  ['sine', 'Sine'], ['tri', 'Triangle'], ['up', 'Ramp up'], ['down', 'Ramp down'], ['square', 'Square'],
+  ['steps', 'Random steps'], ['drift', 'Drift (smooth random)'], ['fadein', 'Fade in (once)'], ['fadeout', 'Fade out (once)']
+];
+const BEAT_DIVS = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64];
+const ONCE = s => s === 'fadein' || s === 'fadeout';
+function newLane() { return { on: false, shape: 'sine', depth: 0.5, rateV: 0.33, sync: false, divI: 4, phase: 0, cycle: 0, t: 0, r0: 0, r1: Math.random() * 2 - 1, m: 0 }; }
+
+/* ---------- tracks ---------- */
+const tracks = [];
+for (let i = 0; i < N; i++) tracks.push({
+  i, data: null, len: 0, pos: 0, recLen: 0, state: 'empty', // empty | recording | playing | dub | stopped
+  rateLog: 0, rev: false, vol: 0.8, wow: 0.25, mute: false, solo: false,
+  wear: false, wearAmt: 0.35, lastI: -1, lp: 0, flakeLeft: 0, flakeLen: 0, flakeDepth: 0,
+  passes: 0, wowPh: Math.random() * 6.28, flPh: Math.random() * 6.28, drift: 0,
+  peaks: new Float32Array(160), angle: 0, ui: {},
+  a: 0, b: 0,          // trim: the loop plays from sample a up to b
+  match: false, beats: 4, native: 0, mult: 1, duck: 0, wrap: 'same',
+  stretch: false, pitch: 0, pan: 0, cut: 20000, send: 1,
+  lanes: Object.fromEntries(LANES.map(l => [l.key, newLane()])), selLane: 'speed',
+  eRate: 1, ePitch: 1, eGain: 0.8, ePan: 0, eCut: 20000, eWow: 0.25, wearEff: 0.35, eSend: 1,
+  sGain: 0.8, sPan: 0, sSend: 1, fOn: false, fa1: 0, fg: 0, fk: 0, fs1: 0, fs2: 0,
+  gPh: [0, 0], gStart: [0, 0],
+  zoom: false, v0: 0, v1: 0  // what part of the tape the strip shows
+});
+let FADE = 144, DUCK = 480;
+let masterBpm = 0, clock = 0;   // beat match: master tempo and a running beat count
+
+// Pick the speed for a matched loop: its own tempo (from its trimmed length
+// and beat count) scaled to the master, choosing half/double time so the
+// tape speed stays as close to normal as possible.
+function applyMatch(t) {
+  if (!t.match || !t.len) return;
+  const sec = (t.b - t.a) / SR;
+  t.beats = +t.ui.fitBeats.value || 4;
+  t.native = 60 * t.beats / sec;
+  if (!masterBpm) setMasterBpm(t.native);
+  t.mult = Math.pow(2, Math.round(Math.log2(t.native / masterBpm)));
+  t.rateLog = Math.log2(masterBpm / t.native * t.mult);
+}
+function setMasterBpm(v) {
+  masterBpm = Math.max(30, Math.min(300, v));
+  $('masterBpm').value = (Math.round(masterBpm * 10) / 10).toFixed(1);
+  tracks.forEach(t => { if (t.match) { applyMatch(t); renderTrack(t); } });
+}
+const MINSPAN = () => Math.floor(SR * 0.03);
+
+function masterLen(except) {
+  for (const t of tracks) if (t !== except && t.len > 0) return t.b - t.a;
+  return 0;
+}
+function resetTrim(t) { t.a = 0; t.b = t.len; t.zoom = false; t.v0 = 0; t.v1 = t.len; }
+function viewRange(t) {
+  if (t.state === 'recording') return [0, Math.max(1, t.recLen)];
+  return t.zoom ? [t.v0, t.v1] : [0, t.len];
+}
+function zoomToTrim(t) {
+  const span = t.b - t.a, m = Math.max(span * 0.15, SR * 0.02);
+  t.v0 = Math.max(0, Math.floor(t.a - m)); t.v1 = Math.min(t.len, Math.ceil(t.b + m)); t.zoom = true;
+}
+// The "fresh copy" is the tape as it would be with no wear. It is taken when
+// wear first goes on, overdubs are written into it too, and Restore puts it
+// back so you can practise with wear and then perform from a clean tape.
+function ensureFresh(t) { if (t.len && (!t.fresh || t.fresh.length !== t.len)) t.fresh = t.data.slice(0, t.len); }
+function restoreFresh(t) {
+  if (!t.fresh || t.fresh.length !== t.len) return false;
+  t.data.set(t.fresh); t.passes = 0; t.lp = 0; t.flakeLeft = 0; t.lastI = -1;
+  return true;
+}
+// Loop length: make the loop exactly Ls samples long (at its own tape speed).
+// Shorter than the sound trims it; longer adds silence after it, so a short
+// sample can sit inside a long loop. On an empty loop it's kept for the next
+// recording, which then stops by itself at that length.
+function setLength(t, Ls, beats) {
+  Ls = Math.round(Ls);
+  if (Ls < SR * 0.05) { toast('That length is too short.'); return; }
+  if (Ls > SR * 600) { toast('That is longer than 10 minutes. Try a shorter length.'); return; }
+  if (!t.len || t.state === 'empty') {
+    t.presetLen = Ls; if (beats) setBeatsSelect(t, beats);
+    toast('Loop ' + (t.i + 1) + ' will record ' + (Ls / SR).toFixed(2) + 's and stop by itself.');
+    renderTrack(t); return;
+  }
+  if (t.state === 'recording') { toast('Finish recording first.'); return; }
+  const seg = t.b - t.a;
+  if (Ls <= seg) { t.b = t.a + Ls; }
+  else {
+    const nd = new Float32Array(Ls); nd.set(t.data.subarray(t.a, t.b));
+    if (t.fresh && t.fresh.length === t.len) { const nf = new Float32Array(Ls); nf.set(t.fresh.subarray(t.a, t.b)); t.fresh = nf; } else t.fresh = null;
+    t.pos = Math.max(0, t.pos - t.a); t.data = nd; t.len = Ls; t.recLen = Ls; t.a = 0; t.b = Ls; t.zoom = false; t.lastI = -1;
+  }
+  if (beats) setBeatsSelect(t, beats);
+  if (t.zoom) zoomToTrim(t);
+  computePeaks(); applyMatch(t); renderTrack(t);
+  toast('Loop ' + (t.i + 1) + ' is now ' + (Ls / SR).toFixed(2) + 's long.');
+}
+function cropTrack(t) {
+  if (!t.len || (t.a === 0 && t.b === t.len)) return;
+  if (t.fresh && t.fresh.length === t.len) t.fresh = t.fresh.slice(t.a, t.b); else t.fresh = null;
+  t.data = t.data.slice(t.a, t.b);
+  t.pos = Math.max(0, t.pos - t.a); t.len = t.data.length; t.recLen = t.len;
+  resetTrim(t); t.lastI = -1;
+}
+
+function startRecording(t) {
+  if (source === 'mic' && !micOK) { toast('No mic here. Switch to Bounce mix, load a sound, or open the standalone file.'); return; }
+  const need = Math.max(SR * MAXSEC, t.presetLen || 0);
+  if (!t.data || t.data.length < need) t.data = new Float32Array(need);
+  else t.data.fill(0);
+  t.recLen = 0; t.len = 0; t.pos = 0; t.passes = 0; t.state = 'recording';
+}
+function closeLoop(t) {
+  let L = t.recLen;
+  if (L < SR * 0.08) { clearTrack(t); return; }
+  const M = masterLen(t);
+  if (t.presetLen) {
+    // a length was set before recording: stopping early leaves silence after
+    const P = Math.min(t.presetLen, t.data.length), f = Math.min(256, L >> 3);
+    if (L < P) for (let j = 0; j < f; j++) t.data[L - 1 - j] *= j / f;
+    for (let j = L; j < P; j++) t.data[j] = 0;
+    L = P; t.presetLen = 0;
+  } else if (sync && M) {
+    let k = Math.max(1, Math.round(L / M));
+    while (k * M > t.data.length) k--;
+    if (k >= 1) { for (let j = L; j < k * M; j++) t.data[j] = 0; L = k * M; }
+  }
+  // tiny fade at the splice so the loop point doesn't click
+  const f = Math.min(256, L >> 3);
+  for (let j = 0; j < f; j++) { const g = j / f; t.data[j] *= g; t.data[L - 1 - j] *= g; }
+  t.len = L; t.pos = 0; t.state = 'playing'; t.lastI = -1; resetTrim(t);
+  t.fresh = null; if (t.wear) ensureFresh(t);
+}
+function clearTrack(t) {
+  t.presetLen = 0;
+  t.fresh = null;
+  t.match = false; t.beatsSet = false;
+  t.state = 'empty'; t.len = 0; t.recLen = 0; t.pos = 0; t.passes = 0; t.peaks.fill(0); resetTrim(t);
+  t.flakeLeft = 0;
+}
+function loadBuffer(t, buf) {
+  t.fresh = null;
+  const n = Math.min(buf.length, SR * MAXLEN);
+  const d = new Float32Array(Math.max(n, 1));
+  const ch = buf.numberOfChannels;
+  for (let c = 0; c < ch; c++) { const s = buf.getChannelData(c); for (let j = 0; j < n; j++) d[j] += s[j] / ch; }
+  t.data = d; t.len = n; t.recLen = n; t.pos = 0; t.passes = 0; t.lastI = -1; t.state = 'playing'; t.beatsSet = false; resetTrim(t); retriggerOnce(t);
+}
+
+// Reads WAV files directly (8/16/24/32-bit PCM, 32/64-bit float), so files
+// the browser's own decoder refuses still load. Returns null if not a WAV.
+function parseWav(ab) {
+  const v = new DataView(ab);
+  const tag = o => String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
+  if (ab.byteLength < 12 || (tag(0) !== 'RIFF' && tag(0) !== 'RF64') || tag(8) !== 'WAVE') return null;
+  let o = 12, fmt = null, dataOff = -1, dataLen = 0;
+  while (o + 8 <= ab.byteLength) {
+    const id = tag(o); let sz = v.getUint32(o + 4, true);
+    if (id === 'fmt ') {
+      let code = v.getUint16(o + 8, true);
+      if (code === 0xFFFE && sz >= 40) code = v.getUint16(o + 32, true);
+      fmt = { code, ch: v.getUint16(o + 10, true), rate: v.getUint32(o + 12, true), bits: v.getUint16(o + 22, true) };
+    } else if (id === 'data') {
+      dataOff = o + 8;
+      dataLen = (sz === 0xFFFFFFFF || dataOff + sz > ab.byteLength) ? ab.byteLength - dataOff : sz;
+      break;
+    }
+    o += 8 + sz + (sz & 1);
+  }
+  if (!fmt || dataOff < 0) return null;
+  const { code, ch, rate, bits } = fmt, bps = bits >> 3;
+  if (!ch || !bps || (code !== 1 && code !== 3)) return null;
+  const frames = Math.floor(dataLen / (bps * ch));
+  const read = (p) => {
+    if (code === 3) return bits === 64 ? v.getFloat64(p, true) : v.getFloat32(p, true);
+    if (bits === 8) return (v.getUint8(p) - 128) / 128;
+    if (bits === 16) return v.getInt16(p, true) / 32768;
+    if (bits === 24) { let x = v.getUint8(p) | (v.getUint8(p + 1) << 8) | (v.getInt8(p + 2) << 16); return x / 8388608; }
+    return v.getInt32(p, true) / 2147483648;
+  };
+  // mix to mono at the file's rate, then resample to the deck's rate
+  const maxFrames = Math.min(frames, rate * MAXLEN);
+  const mono = new Float32Array(maxFrames);
+  for (let f = 0; f < maxFrames; f++) {
+    let s = 0, p = dataOff + f * bps * ch;
+    for (let c = 0; c < ch; c++, p += bps) s += read(p);
+    mono[f] = s / ch;
+  }
+  let out = mono;
+  if (rate !== SR) {
+    const n = Math.floor(maxFrames * SR / rate); out = new Float32Array(n);
+    const step = rate / SR;
+    for (let i = 0; i < n; i++) { const x = i * step, i0 = Math.floor(x), fr = x - i0; out[i] = mono[i0] * (1 - fr) + (mono[i0 + 1] || 0) * fr; }
+  }
+  return { length: out.length, numberOfChannels: 1, duration: frames / rate, getChannelData: () => out };
+}
+
+/* ---------- the tape engine (runs per audio block) ---------- */
+const outs = new Float32Array(N);
+
+/* ---------- automation ---------- */
+// Eight lanes per loop. Each lane is a shape that swings between -1 and +1
+// (fades go one way and stop), scaled by its depth onto one parameter.
+function laneHz(l) { return l.sync ? (masterBpm || 120) / 60 / BEAT_DIVS[l.divI] : 0.01 * Math.pow(1000, l.rateV); }
+function shapeVal(l, ph) {
+  switch (l.shape) {
+    case 'sine': return Math.sin(2 * Math.PI * ph);
+    case 'tri': return ph < 0.5 ? -1 + 4 * ph : 3 - 4 * ph;
+    case 'up': return 2 * ph - 1;
+    case 'down': return 1 - 2 * ph;
+    case 'square': return ph < 0.5 ? 1 : -1;
+    case 'steps': return l.r1;
+    case 'drift': { const c = (1 - Math.cos(Math.PI * ph)) / 2; return l.r0 + (l.r1 - l.r0) * c; }
+    case 'fadein': return -1 + Math.min(1, ph);
+    case 'fadeout': return -Math.min(1, ph);
+  }
+  return 0;
+}
+function retrigger(l) { l.t = 0; l.phase = 0; }
+function retriggerOnce(t) { for (const d of LANES) { const l = t.lanes[d.key]; if (ONCE(l.shape)) retrigger(l); } }
+const CTRL = 32;  // automation is worked out every 32 samples (under 1 ms)
+function autoBlock(t) {
+  const dt = CTRL / SR;
+  for (const def of LANES) {
+    const l = t.lanes[def.key];
+    if (!l.on) { l.m = 0; continue; }
+    let ph;
+    if (ONCE(l.shape)) { l.t += dt; ph = l.t * laneHz(l); }
+    else {
+      let cyc;
+      if (l.sync) { const x = clock / BEAT_DIVS[l.divI]; cyc = Math.floor(x); ph = x - cyc; }
+      else { l.phase += laneHz(l) * dt; cyc = Math.floor(l.phase); ph = l.phase - cyc; if (l.phase > 1e6) l.phase -= 1e6; }
+      if (cyc !== l.cycle) { l.cycle = cyc; l.r0 = l.r1; l.r1 = Math.random() * 2 - 1; }
+    }
+    l.vizPh = ph;
+    l.m = shapeVal(l, ph) * l.depth;
+  }
+  const L = t.lanes;
+  t.eRate = Math.pow(2, L.speed.m) * Math.pow(2, L.pitch.m * 24 / 12 * (t.stretch ? 0 : 1));
+  t.ePitch = Math.pow(2, (t.pitch + (t.stretch ? L.pitch.m * 24 : 0)) / 12);
+  t.eGain = t.vol * Math.max(0, Math.min(2, 1 + L.volume.m));
+  t.ePan = Math.max(-1, Math.min(1, t.pan + L.pan.m));
+  t.eCut = Math.max(40, Math.min(20000, t.cut * Math.pow(2, L.cutoff.m * 5)));
+  t.eWow = Math.max(0, Math.min(1.5, t.wow + L.wow.m));
+  t.wearEff = Math.max(0, Math.min(1, t.wearAmt + L.wear.m));
+  t.eSend = Math.max(0, Math.min(1.5, t.send + L.reverb.m));
+  // filter coefficient (2-pole, gentle resonance)
+  t.fOn = t.eCut < 19000;
+  if (t.fOn) { const g = Math.tan(Math.PI * Math.min(t.eCut, SR * 0.45) / SR), k = 1.2; t.fa1 = 1 / (1 + g * (g + k)); t.fg = g; t.fk = k; }
+}
+
+/* ---------- granular stretch ---------- */
+// Two overlapping grains with a smooth window. Each grain starts where the
+// tape "timeline" is and plays at the pitch ratio, so speed and pitch move
+// separately.
+let GRAIN = 4096, HANN = null;
+function makeHann() { GRAIN = Math.round(SR * 0.085); HANN = new Float32Array(GRAIN); for (let i = 0; i < GRAIN; i++) HANN[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / GRAIN); }
+function readWrap(d, x, a, span) {
+  x = a + ((((x - a) % span) + span) % span);
+  const i0 = Math.floor(x), fr = x - i0; let i1 = i0 + 1; if (i1 >= a + span) i1 = a;
+  return d[i0] * (1 - fr) + d[i1] * fr;
+}
+function grainRead(t, ratio) {
+  const d = t.data, a = t.a, span = t.b - t.a, dir = t.rev ? -1 : 1;
+  let v = 0;
+  for (let g = 0; g < 2; g++) {
+    if (t.gPh[g] >= GRAIN) { t.gPh[g] -= GRAIN; t.gStart[g] = t.pos + (Math.random() - 0.5) * GRAIN * 0.1; }
+    const ph = t.gPh[g];
+    v += HANN[ph | 0] * readWrap(d, t.gStart[g] + dir * ph * ratio, a, span);
+    t.gPh[g] = ph + 1;
+  }
+  return v;
+}
+
+function engine(e) {
+  const inp = e.inputBuffer.getChannelData(0);
+  const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1);
+  const SL = e.outputBuffer.getChannelData(2), SRt = e.outputBuffer.getChannelData(3);
+  const n = L.length, twoPi = Math.PI * 2;
+  const anySolo = tracks.some(t => t.solo);
+  for (let s = 0; s < n; s++) {
+    const mic = micOK ? inp[s] : 0;
+    if (s % CTRL === 0) for (let k = 0; k < N; k++) autoBlock(tracks[k]);
+    let total = 0, oL = 0, oR = 0, sL = 0, sR = 0;
+    for (let k = 0; k < N; k++) {
+      const t = tracks[k]; outs[k] = 0;
+      if ((t.state !== 'playing' && t.state !== 'dub') || !t.len) continue;
+      const d = t.data;
+      t.wowPh += twoPi * 0.55 / SR; t.flPh += twoPi * 7.1 / SR;
+      if (t.wowPh > twoPi) { t.wowPh -= twoPi; t.drift = (Math.random() - 0.5) * 0.6; }
+      if (t.flPh > twoPi) t.flPh -= twoPi;
+      const mod = 1 + t.eWow * (0.007 * Math.sin(t.wowPh) * (1 + t.drift) + 0.0018 * Math.sin(t.flPh));
+      const a = t.a, b = t.b, span = b - a;
+      // r = how fast the tape moves. In Tape mode that is also the pitch.
+      // In Stretch mode wow wobbles the pitch instead and r is duration only.
+      const wowR = t.stretch ? 1 : mod;
+      let r;
+      if (t.match && t.native > 0 && masterBpm > 0) {
+        // beat match: run at the speed that fits the master tempo, and steer
+        // gently toward where the master clock says the loop should be
+        const base = masterBpm / t.native * t.mult;
+        let ideal = (clock * t.mult / t.beats) % 1;
+        if (t.rev) ideal = 1 - ideal;
+        let err = ideal - (t.pos - a) / span; err -= Math.round(err);
+        const errS = err * span;
+        let corr = 0;
+        if (Math.abs(errS) > SR * 0.15) { t.pos = a + ideal * span; t.duck = DUCK; }
+        else corr = Math.max(-0.04, Math.min(0.04, errS / (SR * 0.5)));
+        // matched loops hold the tempo, so the Speed lane (and in Tape mode
+        // the Pitch lane) sit out
+        r = base * wowR * (t.rev ? -1 : 1) + corr;
+      } else r = Math.pow(2, t.rateLog) * t.eRate * wowR * (t.rev ? -1 : 1);
+      if (t.pos >= b || t.pos < a) t.pos = a;
+      const i0 = Math.floor(t.pos);
+      let v;
+      if (t.stretch) v = grainRead(t, t.ePitch * mod);
+      else {
+        const fr = t.pos - i0, i1 = i0 + 1 >= b ? a : i0 + 1;
+        v = d[i0] * (1 - fr) + d[i1] * fr;
+        // short fade at the trim points so the splice doesn't click
+        const edge = Math.min(t.pos - a, b - t.pos);
+        if (edge < FADE) v *= edge / FADE;
+      }
+      if (t.duck > 0) { v *= 1 - t.duck / DUCK; t.duck--; }
+      if (t.wear && i0 !== t.lastI) wearAt(t, i0);
+      t.lastI = i0;
+      // per-loop filter
+      if (t.fOn) {
+        const v1 = t.fa1 * (t.fs1 + t.fg * (v - t.fs2)), v2 = t.fs2 + t.fg * v1;
+        t.fs1 = 2 * v1 - t.fs1; t.fs2 = 2 * v2 - t.fs2; v = v2;
+      } else { t.fs1 = 0; t.fs2 = 0; }
+      // smooth gain / pan / send so automation never zips
+      t.sGain += (t.eGain - t.sGain) * 0.003; t.sPan += (t.ePan - t.sPan) * 0.003; t.sSend += (t.eSend - t.sSend) * 0.003;
+      const out = (t.mute || (anySolo && !t.solo)) ? 0 : v * t.sGain;
+      outs[k] = out; total += out;
+      const ang = (t.sPan + 1) * Math.PI / 4, gl = Math.cos(ang) * 1.414, gr = Math.sin(ang) * 1.414;
+      oL += out * gl; oR += out * gr; sL += out * gl * t.sSend; sR += out * gr * t.sSend;
+      t.pos += r;
+      if (t.pos >= b || t.pos < a) {
+        t.passes++;
+        if (t.wrap !== 'same' && !t.match) {
+          // jump to a new place: anywhere in the loop, or on one of its beats
+          if (t.wrap === 'beat') { const beats = +t.ui.fitBeats.value || 4; t.pos = a + Math.floor(Math.random() * beats) * (span / beats); }
+          else t.pos = a + Math.random() * span;
+          t.duck = DUCK;  // softened by the duck fade
+        }
+        else if (t.pos >= b) { t.pos -= span; if (t.pos >= b) t.pos = a; }
+        else { t.pos += span; if (t.pos < a) t.pos = b - 1; }
+      }
+    }
+    // write heads: recording and sound-on-sound
+    for (let k = 0; k < N; k++) {
+      const t = tracks[k];
+      if (t.state === 'recording') {
+        const src = source === 'mic' ? mic : total;
+        t.data[t.recLen++] = src;
+        if (t.presetLen && t.recLen >= t.presetLen) closeLoop(t);
+        else if (t.recLen >= t.data.length) {
+          // out of tape: splice on another reel's worth, up to 10 minutes
+          if (t.data.length < SR * MAXLEN) { const nd = new Float32Array(Math.min(SR * MAXLEN, t.data.length * 2)); nd.set(t.data); t.data = nd; }
+          else { closeLoop(t); toast('Loop ' + (t.i + 1) + ' reached 10 minutes, so it closed.'); }
+        }
+      } else if (t.state === 'dub') {
+        const src = source === 'mic' ? mic : (total - outs[k]);
+        const j = Math.min(t.b - 1, Math.max(t.a, Math.floor(t.pos)));
+        t.data[j] = t.data[j] * feedback + src;
+        if (t.fresh) t.fresh[j] = t.fresh[j] * feedback + src;
+      }
+    }
+    clock += (masterBpm || 120) / 60 / SR;
+    if (clock > 1e6) clock = 0;
+    const m = monitor && micOK ? mic : 0;
+    L[s] = oL + m; R[s] = oR + m; SL[s] = sL; SRt[s] = sR;
+  }
+}
+
+// Each time the head passes a sample, the tape loses a little: highs dull,
+// level sags, and now and then a patch of oxide flakes off for good.
+function wearAt(t, i) {
+  const w = t.wearEff, d = t.data;
+  const x = d[i];
+  t.lp += (x - t.lp) * (1 - w * 0.22);
+  let y = t.lp * (1 - w * 0.0006);
+  if (t.flakeLeft > 0) {
+    const ph = 1 - t.flakeLeft / t.flakeLen;
+    y *= 1 - t.flakeDepth * Math.sin(Math.PI * ph);
+    t.flakeLeft--;
+  } else if (Math.random() < w * w * 0.000025) {
+    t.flakeLen = t.flakeLeft = Math.floor(SR * (0.015 + Math.random() * Math.random() * 0.4));
+    t.flakeDepth = (0.35 + Math.random() * 0.65) * Math.min(1, w * 1.3);
+  }
+  d[i] = y;
+}
+
+/* ---------- audio graph ---------- */
+function makeCurve(amt) {
+  const k = 1 + amt * 12, c = new Float32Array(2048);
+  for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); }
+  return c;
+}
+function makeImpulse(sec) {
+  const len = Math.floor(SR * sec), b = ctx.createBuffer(2, len, SR);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+  }
+  return b;
+}
+// iPhone/iPad: Web Audio is silenced by the mute switch / silent mode unless
+// the page claims "playback" audio. Ask for it, and play a silent media
+// element from the tap, which does the same on older iOS.
+let unlockEl = null;
+function silentWavURL() {
+  const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function unlockIOS() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try {
+    if (!unlockEl) { unlockEl = document.createElement('audio'); unlockEl.src = silentWavURL(); unlockEl.loop = true; unlockEl.setAttribute('playsinline', ''); }
+    const p = unlockEl.play(); if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+}
+function wake() {
+  if (!ctx) return;
+  unlockIOS();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+document.addEventListener('pointerdown', wake, true);
+document.addEventListener('touchend', wake, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+
+function testTone() {
+  if (!ctx) { toast('Audio has not started. Tap Thread the tape first.'); return; }
+  wake();
+  const report = (extra) => toast('Audio: ' + ctx.state + ', ' + Math.round(ctx.sampleRate / 1000) + ' kHz' + (extra ? ' · ' + extra : ''));
+  const go = () => {
+  const o = ctx.createOscillator(), g = ctx.createGain(), t0 = ctx.currentTime;
+  o.frequency.value = 440; g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+  o.connect(g); g.connect(masterGain); o.start(t0); o.stop(t0 + 0.65);
+    report('beep sent' + (window.__outEl && window.__outEl.paused ? ' · media element paused' : ''));
+  };
+  if (ctx.state === 'running') go();
+  else ctx.resume().then(() => go(), e => { report('resume failed: ' + e.message); });
+}
+
+async function boot() {
+  unlockIOS();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+  SR = ctx.sampleRate; FADE = Math.floor(SR * 0.003); makeHann(); tracks.forEach(t => { t.gPh = [0, GRAIN / 2]; t.gStart = [0, 0]; });
+  ctx.resume().catch(() => {});
+  ctx.onstatechange = () => { if (ctx.state !== 'running') $('micNote').dataset.state = ctx.state; };
+  proc = ctx.createScriptProcessor(2048, 1, 4);
+  proc.onaudioprocess = engine;
+
+  satNode = ctx.createWaveShaper(); satNode.oversample = '2x';
+  toneNode = ctx.createBiquadFilter(); toneNode.type = 'lowpass'; toneNode.Q.value = 0.5;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 30;
+  convolver = ctx.createConvolver(); convolver.buffer = makeImpulse(3.2);
+  wetGain = ctx.createGain(); dryGain = ctx.createGain(); masterGain = ctx.createGain();
+  mediaDest = ctx.createMediaStreamDestination();
+
+  // the engine sends 4 channels: 0-1 the dry mix, 2-3 the reverb send
+  const split = ctx.createChannelSplitter(4), dryBus = ctx.createChannelMerger(2), sendBus = ctx.createChannelMerger(2);
+  proc.connect(split);
+  split.connect(dryBus, 0, 0); split.connect(dryBus, 1, 1);
+  split.connect(sendBus, 2, 0); split.connect(sendBus, 3, 1);
+  dryBus.connect(satNode); satNode.connect(hp); hp.connect(toneNode);
+  toneNode.connect(dryGain); dryGain.connect(masterGain);
+  sendBus.connect(convolver); convolver.connect(wetGain); wetGain.connect(masterGain);
+
+  // tape hiss
+  const nb = ctx.createBuffer(1, SR * 2, SR), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true;
+  const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 6000; nf.Q.value = 0.4;
+  hissGain = ctx.createGain(); ns.connect(nf); nf.connect(hissGain); hissGain.connect(masterGain); ns.start();
+
+  masterGain.connect(ctx.destination); masterGain.connect(mediaDest);
+  // On iPad, Web Audio can be muted by the silent switch. A media element playing
+  // the same stream is treated as media, so route the sound through one there.
+  if (navigator.maxTouchPoints > 1) {
+    masterGain.disconnect(ctx.destination);
+    window.__outEl = new Audio(); window.__outEl.srcObject = mediaDest.stream;
+    window.__outEl.setAttribute('playsinline', ''); window.__outEl.setAttribute('webkit-playsinline', '');
+    const pr = window.__outEl.play(); if (pr && pr.catch) pr.catch(() => {});
+  }
+  ensureTap();
+
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no mic api');
+    micStream = await Promise.race([
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('mic timeout')), 5000))
+    ]);
+    micSrc = ctx.createMediaStreamSource(micStream); micSrc.connect(proc); micOK = true;
+  } catch (err) {
+    micOK = false;
+    // keep the processor pulled even without an input
+    const silent = ctx.createConstantSource ? ctx.createConstantSource() : null;
+    if (silent) { silent.offset.value = 0; silent.connect(proc); silent.start(); }
+  }
+  setSource(micOK ? 'mic' : 'mix');
+  $('micNote').innerHTML = micOK
+    ? '<b>Mic is live.</b> Use headphones with Monitor on, or the speakers will feed back into your loops. <span class="tag">(tap to hide)</span>'
+    : '<b>Mic is blocked here.</b> Load sounds, try the demo tape, or bounce loops. For live mic, use the standalone file. <span class="tag">(tap to hide)</span>';
+  $('micNote').onclick = () => $('micNote').remove();
+  applyMaster();
+  requestAnimationFrame(draw);
+  setInterval(computePeaks, 250);
+}
+
+/* ---------- master controls ---------- */
+function applyMaster() {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  feedback = +$('fb').value;
+  satNode.curve = makeCurve(+$('sat').value);
+  toneNode.frequency.setTargetAtTime(600 * Math.pow(30, +$('tone').value), now, 0.05);
+  const sp = +$('space').value;
+  wetGain.gain.setTargetAtTime(sp * 0.9, now, 0.05); dryGain.gain.setTargetAtTime(1 - sp * 0.35, now, 0.05);
+  hissGain.gain.setTargetAtTime(Math.pow(+$('hiss').value, 2) * 0.06, now, 0.05);
+  masterGain.gain.setTargetAtTime(+$('vol').value, now, 0.05);
+}
+const fmt = {
+  fb: v => Math.round(v * 100) + '%', sat: v => Math.round(v * 100) + '%',
+  tone: v => Math.round(600 * Math.pow(30, v) / 100) / 10 + ' kHz', space: v => Math.round(v * 100) + '%',
+  hiss: v => Math.round(v * 100) + '%', vol: v => Math.round(v * 100) + '%'
+};
+for (const id of Object.keys(fmt)) {
+  const el = $(id), o = $(id + 'O');
+  const up = () => { o.textContent = fmt[id](+el.value); applyMaster(); };
+  el.addEventListener('input', up); o.textContent = fmt[id](+el.value);
+}
+function setSource(s) {
+  source = s;
+  $('srcMic').classList.toggle('on', s === 'mic');
+  $('srcMix').classList.toggle('on', s === 'mix');
+  tracks.forEach(renderTrack);
+}
+$('srcMic').onclick = () => { if (!micOK) { toast('The mic is blocked in this view.'); return; } setSource('mic'); };
+$('srcMix').onclick = () => setSource('mix');
+$('monBtn').onclick = () => { monitor = !monitor; $('monBtn').classList.toggle('on', monitor); };
+$('syncBtn').onclick = () => { sync = !sync; $('syncBtn').classList.toggle('on', sync); };
+$('masterBpm').addEventListener('change', () => { const v = parseFloat($('masterBpm').value); if (v >= 30 && v <= 300) setMasterBpm(v); });
+$('bpmDown').onclick = () => setMasterBpm((masterBpm || 120) - 1);
+$('bpmUp').onclick = () => setMasterBpm((masterBpm || 120) + 1);
+$('useTap').onclick = () => {
+  if (taps.length < 3) { toast('Tap the Tap tempo button along with the music first.'); return; }
+  setMasterBpm(60000 / ((taps[taps.length - 1] - taps[0]) / (taps.length - 1)));
+};
+
+// Start all: every loop with tape starts from the top at the same moment.
+$('startAllBtn').onclick = () => {
+  if (!ctx) return;
+  const ready = tracks.filter(t => t.len && (t.state === 'playing' || t.state === 'dub' || t.state === 'stopped'));
+  if (!ready.length) { toast('No loops to start yet. Record or load one first.'); return; }
+  clock = 0;
+  ready.forEach(t => { t.state = 'playing'; t.pos = t.rev ? t.b - 1 : t.a; t.duck = DUCK; retriggerOnce(t); renderTrack(t); });
+};
+$('allBtn').onclick = () => {
+  tracks.forEach(t => { if (t.state === 'playing' || t.state === 'dub') t.state = 'stopped'; });
+  tracks.forEach(renderTrack);
+};
+
+/* ---------- demo tape: a slow two-chord brass-ish swell ---------- */
+async function demoTape() {
+  const dur = 9, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const oc = new OAC(1, Math.floor(SR * dur), SR);
+  const chords = [[207.65, 261.63, 311.13, 415.3], [185.0, 233.08, 277.18, 369.99]];
+  const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 0.3;
+  lp.connect(oc.destination);
+  chords.forEach((ch, ci) => {
+    const t0 = ci * dur / 2, half = dur / 2;
+    const g = oc.createGain(); g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(0.16, t0 + half * 0.55);
+    g.gain.linearRampToValueAtTime(0, t0 + half);
+    g.connect(lp);
+    ch.forEach(f => [-4, 4].forEach(det => {
+      const o = oc.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det;
+      o.connect(g); o.start(t0); o.stop(t0 + half + 0.05);
+    }));
+  });
+  const buf = await oc.startRendering();
+  const t = tracks.find(x => x.state === 'empty') || tracks[0];
+  loadBuffer(t, buf); t.wear = true; t.wearAmt = 0.45; t.rateLog = -0.5; ensureFresh(t);
+  renderTrack(t); toast('Demo tape on Loop ' + (t.i + 1) + ', with wear on.');
+}
+$('demoBtn').onclick = demoTape;
+$('toneBtn').onclick = testTone;
+$('tapBtn').addEventListener('pointerdown', e => { e.preventDefault(); tapTempo(); });
+
+/* ---------- record the output as WAV ---------- */
+// A tap after the master section copies the exact samples you hear, and
+// they're written out as a 24-bit stereo WAV when you save.
+let tapNode = null, recording = false, recL = [], recR = [], recFrames = 0, recWav = null, recStart = 0, recTimer = null, downloads = null;
+const REC_MAX_MIN = 20;
+try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {}); } catch (e) {}
+// The tap is built when the audio starts and feeds the speakers directly
+// (writing silence), so the iPad never treats it as unused and skips it.
+function ensureTap() {
+  if (tapNode) return;
+  tapNode = ctx.createScriptProcessor(4096, 2, 2);
+  tapNode.onaudioprocess = e => {
+    const ob = e.outputBuffer;
+    for (let c = 0; c < ob.numberOfChannels; c++) ob.getChannelData(c).fill(0);
+    if (!recording || TEST_NO_TAP) return;
+    const ib = e.inputBuffer;
+    recL.push(new Float32Array(ib.getChannelData(0)));
+    recR.push(new Float32Array(ib.numberOfChannels > 1 ? ib.getChannelData(1) : ib.getChannelData(0)));
+    recFrames += ib.length;
+    if (recFrames > SR * 60 * REC_MAX_MIN) { stopRec(); toast('Stopped at ' + REC_MAX_MIN + ' minutes.'); }
+  };
+  masterGain.connect(tapNode); tapNode.connect(ctx.destination);
+}
+let TEST_NO_TAP = false;
+// Backup capture: the browser's own recorder runs alongside the tap. If the
+// tap comes up short, the backup is decoded and written out as the WAV.
+let mediaRec = null, mediaChunks = [], mediaDone = null;
+function startBackup() {
+  mediaRec = null; mediaChunks = []; mediaDone = null;
+  if (!window.MediaRecorder || !mediaDest) return;
+  try {
+    const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+    const mt = types.find(x => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x));
+    mediaRec = new MediaRecorder(mediaDest.stream, mt ? { mimeType: mt, audioBitsPerSecond: 256000 } : undefined);
+    mediaRec.ondataavailable = e => { if (e.data && e.data.size) mediaChunks.push(e.data); };
+    mediaDone = new Promise(res => { mediaRec.onstop = res; mediaRec.onerror = res; });
+    mediaRec.start(1000);
+  } catch (e) { mediaRec = null; }
+}
+async function backupToPCM() {
+  if (!mediaRec) return null;
+  try { if (mediaRec.state !== 'inactive') mediaRec.stop(); await mediaDone; } catch (e) {}
+  if (!mediaChunks.length) return null;
+  try {
+    const ab = await new Blob(mediaChunks, { type: mediaRec.mimeType || 'audio/mp4' }).arrayBuffer();
+    const buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+    const L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+    return { L: [L], R: [R], frames: buf.length, rate: buf.sampleRate };
+  } catch (e) { return null; }
+}
+function encodeWav(Ls, Rs, frames, rate) {
+  const bps = 3, ch = 2, dataLen = frames * ch * bps, buf = new ArrayBuffer(44 + dataLen), v = new DataView(buf), u8 = new Uint8Array(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) u8[o + i] = s.charCodeAt(i); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + dataLen, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * ch * bps, true); v.setUint16(32, ch * bps, true); v.setUint16(34, 24, true);
+  w(36, 'data'); v.setUint32(40, dataLen, true);
+  let o = 44;
+  for (let c = 0; c < Ls.length; c++) {
+    const l = Ls[c], r = Rs[c];
+    for (let i = 0; i < l.length; i++) {
+      for (const x of [l[i], r[i]]) {
+        const y = Math.max(-1, Math.min(1, x)), n = Math.round(y < 0 ? y * 8388608 : y * 8388607);
+        u8[o] = n & 255; u8[o + 1] = (n >> 8) & 255; u8[o + 2] = (n >> 16) & 255; o += 3;
+      }
+    }
+  }
+  return u8;
+}
+// a plain (uncompressed) zip holding one file, for viewers that can't save .wav
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipMany(files) {
+  const d = new Date(), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(), tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const parts = [], cds = []; let off = 0;
+  for (const f of files) {
+    const nm = new TextEncoder().encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(10, tm, true); lh.setUint16(12, dt, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nm.length, true);
+    const cd = new DataView(new ArrayBuffer(46));
+    cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true); cd.setUint16(12, tm, true); cd.setUint16(14, dt, true);
+    cd.setUint32(16, crc, true); cd.setUint32(20, sz, true); cd.setUint32(24, sz, true); cd.setUint16(28, nm.length, true); cd.setUint32(42, off, true);
+    parts.push(lh.buffer, nm, f.data); cds.push(cd.buffer, nm);
+    off += 30 + nm.length + sz;
+  }
+  const cdLen = cds.reduce((n, x) => n + x.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdLen, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...cds, end.buffer], { type: 'application/zip' });
+}
+function zipOne(name, u8) { return zipMany([{ name, data: u8 }]); }
+// Reads a zip (stored, or deflated if the iPad re-zipped it) into {name: Uint8Array}.
+async function unzip(ab) {
+  const v = new DataView(ab), u8 = new Uint8Array(ab);
+  let e = -1;
+  for (let i = ab.byteLength - 22; i >= Math.max(0, ab.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('not a zip');
+  const count = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true);
+  const out = {};
+  for (let k = 0; k < count; k++) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw new Error('bad zip');
+    const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true);
+    const nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
+    const raw = u8.subarray(start, start + csize);
+    if (method === 0) out[name] = raw;
+    else if (method === 8 && window.DecompressionStream) {
+      const ds = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      out[name] = new Uint8Array(await new Response(ds).arrayBuffer());
+    }
+    p += 46 + nl + xl + cl;
+  }
+  return out;
+}
+function fmtTime(sec) { const s2 = Math.round(sec); return Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'); }
+async function stopRec() {
+  if (!recording) return;
+  recording = false; clearInterval(recTimer);
+  const elapsed = (Date.now() - recStart) / 1000;
+  $('bounceRec').textContent = '● Record output'; $('bounceRec').classList.remove('rec');
+  $('bounceRec').disabled = true; $('recTime').textContent = 'Finishing…';
+  let L = recL, R = recR, frames = recFrames, rate = SR, used = 'tap';
+  if (frames < elapsed * SR * 0.8) {
+    const bk = await backupToPCM();
+    if (bk && bk.frames > frames) { L = bk.L; R = bk.R; frames = bk.frames; rate = bk.rate; used = 'backup'; }
+  } else if (mediaRec) { try { if (mediaRec.state !== 'inactive') mediaRec.stop(); } catch (e) {} }
+  recL = []; recR = [];
+  $('bounceRec').disabled = false;
+  if (frames < rate * 0.2) { $('recTime').textContent = ''; toast('Nothing was captured. Try again, and tell Claude if it keeps happening.'); return; }
+  let peak = 0; for (const ch of L) for (let i = 0; i < ch.length; i += 7) { const v = Math.abs(ch[i]); if (v > peak) peak = v; }
+  recWav = encodeWav(L, R, frames, rate);
+  $('recTime').textContent = 'Take: ' + fmtTime(frames / rate);
+  $('saveBtn').textContent = downloads ? 'Save WAV (zipped)' : 'Save WAV';
+  $('saveBtn').classList.remove('hidden');
+  if (peak < 0.003) toast('This take is almost silent. Were loops playing, with Level and Master up?');
+  else if (used === 'backup') toast('Saved from the backup recorder.');
+}
+$('bounceRec').onclick = () => {
+  if (!ctx) return;
+  if (recording) { stopRec(); return; }
+  ensureTap(); wake();
+  recL = []; recR = []; recFrames = 0; recWav = null; recording = true; recStart = Date.now();
+  startBackup();
+  $('bounceRec').textContent = '■ Stop recording'; $('bounceRec').classList.add('rec'); $('saveBtn').classList.add('hidden');
+  recTimer = setInterval(() => { $('recTime').textContent = '● ' + fmtTime((Date.now() - recStart) / 1000); }, 500);
+};
+$('saveBtn').onclick = async () => {
+  if (!recWav) return;
+  const base = 'loopy-faux-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  if (downloads) {
+    try { await downloads.save({ filename: base + '.zip', data: zipOne(base + '.wav', recWav) }); toast('Saved. Open the zip to get the WAV.'); }
+    catch (e) { if (e && e.code !== 'declined') toast('Could not save here: ' + (e.message || e.code)); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([recWav], { type: 'audio/wav' })); a.download = base + '.wav';
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
+/* ---------- projects ---------- */
+// A project is a zip: project.json (every setting) plus one 32-bit float WAV
+// per loop, so the tape comes back exactly as it was, wear and all.
+function floatWav(d, n, rate) {
+  const buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf), u8 = new Uint8Array(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) u8[o + i] = s.charCodeAt(i); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 3, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 32, true);
+  w(36, 'data'); v.setUint32(40, n * 4, true);
+  new Float32Array(buf, 44, n).set(d.subarray(0, n));
+  return u8;
+}
+const MASTER_KEYS = ['fb', 'sat', 'tone', 'space', 'hiss', 'vol'];
+function safeName(s) { return (s || 'Untitled tape').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').slice(0, 50) || 'Untitled-tape'; }
+async function saveProject() {
+  if (!ctx) return;
+  if (tracks.some(t => t.state === 'recording')) { toast('Close the loop you are recording first.'); return; }
+  const name = $('projName').value.trim() || 'Untitled tape';
+  const files = [], meta = {
+    app: 'loopy-faux', version: 2, name, saved: new Date().toISOString(), sampleRate: SR,
+    master: { masterBpm, source, sync, monitor: false }, tracks: []
+  };
+  MASTER_KEYS.forEach(k => meta.master[k] = +$(k).value);
+  for (const t of tracks) {
+    const has = t.len > 0 && t.state !== 'empty';
+    const tm = { has, wrap: t.wrap, rateLog: t.rateLog, rev: t.rev, vol: t.vol, wow: t.wow, mute: t.mute, solo: t.solo, wear: t.wear, wearAmt: t.wearAmt,
+      match: t.match, beats: +t.ui.fitBeats.value, beatsSet: !!t.beatsSet, zoom: t.zoom,
+      stretch: t.stretch, pitch: t.pitch, pan: t.pan, cut: t.cut, send: t.send, selLane: t.selLane,
+      lanes: Object.fromEntries(LANES.map(d => { const l = t.lanes[d.key]; return [d.key, { on: l.on, shape: l.shape, depth: l.depth, rateV: l.rateV, sync: l.sync, divI: l.divI }]; })) };
+    if (has) {
+      Object.assign(tm, { file: 'loop' + (t.i + 1) + '.wav', len: t.len, a: t.a, b: t.b, playing: t.state === 'playing' || t.state === 'dub', passes: t.passes });
+      files.push({ name: tm.file, data: floatWav(t.data, t.len, SR) });
+      if (t.fresh && t.fresh.length === t.len) { tm.fresh = 'loop' + (t.i + 1) + '-fresh.wav'; files.push({ name: tm.fresh, data: floatWav(t.fresh, t.len, SR) }); }
+    }
+    meta.tracks.push(tm);
+  }
+  files.unshift({ name: 'project.json', data: new TextEncoder().encode(JSON.stringify(meta, null, 1)) });
+  const blob = zipMany(files), fname = safeName(name) + '.loopyfaux.zip';
+  if (downloads) {
+    try { await downloads.save({ filename: fname, data: blob }); toast('Project saved. Keep the zip as it is; open it here with Open project.'); }
+    catch (e) { if (e && e.code !== 'declined') toast('Could not save here: ' + (e.message || e.code)); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function syncTrackUI(t) {
+  const u = t.ui;
+  u.spd.value = t.rateLog; u.spdO.textContent = '×' + Math.pow(2, t.rateLog).toFixed(2);
+  u.lvl.value = t.vol; u.lvlO.textContent = Math.round(t.vol * 100) + '%';
+  u.wow.value = t.wow; u.wowO.textContent = Math.round(t.wow * 100) + '%';
+  u.wa.value = t.wearAmt; u.waO.textContent = Math.round(t.wearAmt * 100) + '%';
+  u.pit.value = t.pitch; u.pitO.textContent = fmtSt(t.pitch);
+  u.pan.value = t.pan; u.panO.textContent = fmtPan(t.pan);
+  u.cut.value = cutV(t.cut); u.cutO.textContent = fmtHz(t.cut);
+  u.snd.value = t.send; u.sndO.textContent = Math.round(t.send * 100) + '%';
+  u.bpmOut.textContent = t.len ? 'Tap Find BPM to measure this loop.' : 'Load or record a loop, trim it, then tap Find BPM.';
+}
+async function openProject(file) {
+  if (!ctx) return;
+  let files, meta;
+  try {
+    files = await unzip(await file.arrayBuffer());
+    const j = Object.keys(files).find(n => n.split('/').pop() === 'project.json');
+    if (!j) throw new Error('no project.json');
+    meta = JSON.parse(new TextDecoder().decode(files[j]));
+    if (meta.app !== 'loopy-faux') throw new Error('not ours');
+  } catch (e) { toast('That file isn’t a Loopy Faux project. Pick the .loopyfaux.zip you saved.'); return; }
+  const find = n => files[Object.keys(files).find(k => k.split('/').pop() === n)];
+  const k = SR / (meta.sampleRate || SR), m = meta.master || {};
+  // master
+  MASTER_KEYS.forEach(id => { if (m[id] != null) { $(id).value = m[id]; $(id + 'O').textContent = fmt[id](+m[id]); } });
+  applyMaster();
+  sync = !!m.sync; $('syncBtn').classList.toggle('on', sync);
+  setSource(m.source === 'mic' && micOK ? 'mic' : 'mix');
+  masterBpm = m.masterBpm || 0; $('masterBpm').value = masterBpm ? (Math.round(masterBpm * 10) / 10).toFixed(1) : '';
+  // loops
+  let missing = 0;
+  meta.tracks.forEach((tm, i) => {
+    const t = tracks[i]; if (!t) return;
+    clearTrack(t);
+    Object.assign(t, { wrap: tm.wrap || (tm.rnd ? 'rand' : 'same'), rateLog: tm.rateLog || 0, rev: !!tm.rev, vol: tm.vol ?? 0.8, wow: tm.wow ?? 0.25, mute: !!tm.mute, solo: !!tm.solo, wear: !!tm.wear, wearAmt: tm.wearAmt ?? 0.35,
+      stretch: !!tm.stretch, pitch: tm.pitch || 0, pan: tm.pan || 0, cut: tm.cut || 20000, send: tm.send ?? 1, selLane: tm.selLane || 'speed' });
+    LANES.forEach(d => { const l = newLane(), src = (tm.lanes || {})[d.key]; if (src) Object.assign(l, src); t.lanes[d.key] = l; });
+    t.gPh = [0, GRAIN / 2];
+    if (tm.has) {
+      const w = find(tm.file);
+      const buf = w ? parseWav(w.buffer.slice(w.byteOffset, w.byteOffset + w.byteLength)) : null;
+      if (!buf) { missing++; }
+      else {
+        loadBuffer(t, buf);
+        const fw = tm.fresh ? find(tm.fresh) : null, fb = fw ? parseWav(fw.buffer.slice(fw.byteOffset, fw.byteOffset + fw.byteLength)) : null;
+        if (fb && fb.length === t.len) t.fresh = new Float32Array(fb.getChannelData(0));
+        else if (t.wear) ensureFresh(t);
+        t.a = Math.max(0, Math.min(t.len - 1, Math.round((tm.a || 0) * k)));
+        t.b = Math.max(t.a + 1, Math.min(t.len, Math.round((tm.b ?? tm.len) * k)));
+        t.pos = t.a; t.passes = tm.passes || 0;
+        t.state = tm.playing ? 'playing' : 'stopped';
+        if (tm.zoom) zoomToTrim(t);
+      }
+    }
+    if (tm.beats) { if (tm.beatsSet) setBeatsSelect(t, tm.beats); else t.ui.fitBeats.value = tm.beats; }
+    t.beatsSet = !!tm.beatsSet;
+    t.match = !!tm.match && t.len > 0;
+    if (t.match) applyMatch(t);
+    syncTrackUI(t); renderTrack(t);
+  });
+  clock = 0;
+  if (masterBpm) setMasterBpm(masterBpm);
+  $('projName').value = meta.name || 'Untitled tape';
+  computePeaks();
+  toast(missing ? 'Opened, but ' + missing + ' loop(s) were missing audio.' : 'Opened “' + (meta.name || 'project') + '”.');
+}
+$('projSave').onclick = saveProject;
+$('projOpen').onclick = () => { if (!ctx) return; $('projFile').click(); };
+$('projFile').onchange = async () => { const f = $('projFile').files[0]; if (f) await openProject(f); $('projFile').value = ''; };
+
+/* ---------- track UI ---------- */
+const reelSVG = `<svg viewBox="0 0 84 84" aria-hidden="true">
+  <circle cx="42" cy="42" r="40" fill="#22231f" stroke="#3b3c35"/>
+  <circle class="pack" cx="42" cy="42" r="26" fill="#6b4527"/>
+  <g class="hub"><circle cx="42" cy="42" r="11" fill="#c9c4b4"/>
+  <circle cx="42" cy="35" r="2.6" fill="#22231f"/><circle cx="48" cy="45.5" r="2.6" fill="#22231f"/><circle cx="36" cy="45.5" r="2.6" fill="#22231f"/>
+  <circle cx="42" cy="42" r="2" fill="#22231f"/></g></svg>`;
+
+function buildTrack(t) {
+  const el = document.createElement('article'); el.className = 'track';
+  el.innerHTML = `
+    <div class="thead"><strong>Loop ${t.i + 1}</strong><div class="status"><span class="lamp"></span><span class="st"></span></div></div>
+    <div class="reels">${reelSVG}<canvas class="span"></canvas>${reelSVG}</div>
+    <canvas class="strip" aria-label="Tape waveform. Drag the amber handles to trim the loop. Tap elsewhere to move the head."></canvas>
+    <div class="trim"><span class="tt">Trim</span><button class="zoomBtn">Zoom</button><button class="cropBtn">Crop</button><button class="resetBtn">Reset</button></div>
+    <div class="big"><button class="main"></button><button class="play"></button></div>
+    <div class="small"><button class="rev">Reverse</button><button class="mute">Mute</button><button class="solo">Solo</button><button class="load">Load</button><button class="clr">Clear</button></div>
+    <input type="file" id="file${t.i}">
+    <div class="quick">
+      <label class="sl" for="spd${t.i}">Speed <output class="spdO"></output><input type="range" id="spd${t.i}" class="spd" min="-2" max="1" step="0.001" value="0"></label>
+      <label class="sl" for="lvl${t.i}">Level <output class="lvlO"></output><input type="range" id="lvl${t.i}" class="lvl" min="0" max="1.2" step="0.01" value="${t.vol}"></label>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" data-p="mix">Mix</button><button class="tab" data-p="tempo">Tempo</button><button class="tab" data-p="wear">Wear</button><button class="tab" data-p="auto">Auto<span class="autoCount"></span></button>
+    </div>
+    <div class="panel pMix hidden">
+      <div class="snaps" role="group" aria-label="Snap speed"><span class="tag">Speed</span><button class="snap" data-v="-2">×¼</button><button class="snap" data-v="-1">×½</button><button class="snap" data-v="0">×1</button><button class="snap" data-v="1">×2</button></div>
+      <div class="modeRow">
+        <div class="seg" role="group" aria-label="Speed mode"><button class="modeTape">Tape</button><button class="modeStr">Stretch</button></div>
+        <span class="modeHelp"></span>
+      </div>
+      <label class="sl pitchSl hidden" for="pit${t.i}">Pitch <output class="pitO"></output><input type="range" id="pit${t.i}" class="pit" min="-24" max="24" step="0.1" value="0"></label>
+      <div class="wrapRow">
+        <span class="tag">Wrap</span>
+        <div class="seg" role="group" aria-label="Where each pass starts"><button class="wrapSame">Same point</button><button class="wrapRnd">Random point</button><button class="wrapBeat">Random beat</button></div>
+        <span class="wrapHelp"></span>
+      </div>
+      <div class="knobs two">
+        <label class="sl" for="wow${t.i}">Wow &amp; flutter <output class="wowO"></output><input type="range" id="wow${t.i}" class="wow" min="0" max="1" step="0.01" value="${t.wow}"></label>
+        <label class="sl" for="pan${t.i}">Pan <output class="panO"></output><input type="range" id="pan${t.i}" class="pan" min="-1" max="1" step="0.01" value="0"></label>
+        <label class="sl" for="cut${t.i}">Filter <output class="cutO"></output><input type="range" id="cut${t.i}" class="cut" min="0" max="1" step="0.001" value="1"></label>
+        <label class="sl" for="snd${t.i}">Reverb <output class="sndO"></output><input type="range" id="snd${t.i}" class="snd" min="0" max="1.5" step="0.01" value="1"></label>
+      </div>
+    </div>
+    <div class="panel pTempo hidden">
+      <div class="row" style="justify-content:space-between"><span class="tag">Tempo</span><button class="detBtn">Find BPM</button></div>
+      <div class="bpmOut">Trim the loop, then tap Find BPM.</div>
+      <div class="fit"><input type="number" inputmode="decimal" id="fb${t.i}" class="fitBpm" min="20" max="300" step="0.1" placeholder="BPM" aria-label="Fit to BPM">
+        <select class="fitBeats" aria-label="Beats in loop"><option value="1">1 beat</option><option value="2">2 beats</option><option value="3">3 beats</option><option value="4" selected>4 beats</option><option value="6">6 beats</option><option value="8">8 beats</option><option value="12">12 beats</option><option value="16">16 beats</option><option value="32">32 beats</option></select>
+        <button class="fitBtn">Fit</button></div>
+      <div class="matchRow"><span class="matchInfo">Match: follow the master tempo</span><button class="matchBtn">Match</button></div>
+      <div class="lenBox">
+        <div class="row" style="justify-content:space-between"><span class="tag">Loop length</span><span class="lenNow"></span></div>
+        <div class="lenRow"><select class="lenSrc" aria-label="Loop length"></select><button class="lenSet">Set</button></div>
+        <div class="lenRow lenSecRow hidden"><input type="number" inputmode="decimal" class="lenSec" min="0.1" max="600" step="0.01" placeholder="seconds" aria-label="Length in seconds"><span class="tag">seconds</span></div>
+        <button class="lenTap">Tap length</button>
+        <p class="lenHelp">Extra length is silence after the sound. On an empty loop, the next recording stops by itself at this length.</p>
+      </div>
+    </div>
+    <div class="panel pWear hidden">
+      <div class="row" style="justify-content:space-between"><span class="tag">Tape wear</span><button class="wearBtn">Off</button></div>
+      <label class="sl wearSl hidden" for="wa${t.i}">Wear rate <output class="waO"></output><input type="range" id="wa${t.i}" class="wa" min="0.05" max="1" step="0.01" value="${t.wearAmt}"></label>
+      <p class="wearHelp">Turn it on and the tape wears a little more each pass. A clean copy is kept, so you can practise and then restore it.</p>
+      <div class="wearInfo"></div>
+      <div class="wearActs"><button class="restoreBtn">Restore fresh tape</button><button class="countBtn">Reset count</button><button class="keepBtn">Keep this wear</button></div>
+    </div>
+    <div class="panel pAuto hidden">
+      <div class="chips">${LANES.map(l => `<button class="chip" data-k="${l.key}">${l.name}</button>`).join('')}</div>
+      <div class="laneEd">
+        <div class="row" style="justify-content:space-between"><strong class="laneName"></strong><button class="laneIn">Out</button></div>
+        <canvas class="laneViz" aria-hidden="true"></canvas>
+        <label class="sl" for="lsh${t.i}">Shape<select id="lsh${t.i}" class="laneShape">${SHAPES.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+        <label class="sl" for="ldp${t.i}">Depth <output class="laneDepthO"></output><input type="range" id="ldp${t.i}" class="laneDepth" min="0" max="1" step="0.01"></label>
+        <label class="sl" for="lrt${t.i}"><span class="laneRateLbl">Rate</span> <output class="laneRateO"></output><input type="range" id="lrt${t.i}" class="laneRate" min="0" max="1" step="0.001"></label>
+        <div class="row"><button class="laneSync">Sync to tempo</button><button class="laneRetrig">Restart</button></div>
+        <p class="laneNote"></p>
+      </div>
+    </div>`;
+  $('tracks').appendChild(el);
+  const q = s => el.querySelector(s);
+  t.ui = { el, st: q('.st'), main: q('.main'), play: q('.play'), rev: q('.rev'), mute: q('.mute'), solo: q('.solo'), strip: q('.strip'), span: q('.span'),
+    hubs: el.querySelectorAll('.hub'), packs: el.querySelectorAll('.pack'), spd: q('.spd'), spdO: q('.spdO'),
+    wearBtn: q('.wearBtn'), wearSl: q('.wearSl'), wearHelp: q('.wearHelp'), wa: q('.wa'), waO: q('.waO'),
+    lvl: q('.lvl'), lvlO: q('.lvlO'), wow: q('.wow'), wowO: q('.wowO'), file: q('input[type=file]') };
+  const u = t.ui;
+
+  u.main.onclick = () => {
+    if (!ctx) return;
+    if (t.state === 'empty') startRecording(t);
+    else if (t.state === 'recording') closeLoop(t);
+    else if (t.state === 'playing') { if (source === 'mic' && !micOK) { toast('No mic here. Switch to Bounce mix to layer other loops in.'); return; } t.state = 'dub'; }
+    else if (t.state === 'dub') t.state = 'playing';
+    else if (t.state === 'stopped') t.state = 'dub';
+    renderTrack(t);
+  };
+  u.play.onclick = () => {
+    if (t.state === 'playing' || t.state === 'dub') t.state = 'stopped';
+    else if (t.state === 'stopped') { t.state = 'playing'; retriggerOnce(t); }
+    else if (t.state === 'recording') { clearTrack(t); }
+    renderTrack(t);
+  };
+  u.rev.onclick = () => { t.rev = !t.rev; renderTrack(t); };
+  u.mute.onclick = () => { t.mute = !t.mute; renderTrack(t); };
+  // solo: any number of loops can be soloed; the rest go quiet but keep running
+  u.solo.onclick = () => { t.solo = !t.solo; tracks.forEach(renderTrack); };
+  u.wrapSame = q('.wrapSame'); u.wrapRnd = q('.wrapRnd'); u.wrapBeat = q('.wrapBeat'); u.wrapHelp = q('.wrapHelp');
+  u.wrapSame.onclick = () => { t.wrap = 'same'; renderTrack(t); };
+  u.wrapRnd.onclick = () => { t.wrap = 'rand'; renderTrack(t); };
+  u.wrapBeat.onclick = () => { t.wrap = 'beat'; renderTrack(t); };
+  q('.clr').onclick = () => { clearTrack(t); renderTrack(t); };
+  q('.load').onclick = () => u.file.click();
+  u.file.onchange = async () => {
+    const f = u.file.files[0]; if (!f || !ctx) return;
+    try {
+      const ab = await f.arrayBuffer();
+      let buf = null;
+      try { buf = parseWav(ab); } catch (e) { buf = null; }
+      if (!buf) buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab.slice(0), res, rej); if (p && p.then) p.then(res, rej); });
+      loadBuffer(t, buf); renderTrack(t);
+      if (buf.duration > MAXLEN) toast('Kept the first 10 minutes of that file.');
+    } catch (e) { toast('Could not read that file. Try an mp3, m4a or wav.'); }
+    u.file.value = '';
+  };
+  const spd = () => { t.rateLog = +u.spd.value; u.spdO.textContent = '×' + Math.pow(2, t.rateLog).toFixed(2); };
+  const unmatch = () => { if (t.match) { t.match = false; renderTrack(t); toast('Loop ' + (t.i + 1) + ' is free again.'); } };
+  u.spd.oninput = () => { unmatch(); spd(); };
+  el.querySelectorAll('.snap').forEach(b => b.onclick = () => { unmatch(); u.spd.value = b.dataset.v; spd(); });
+  u.lvl.oninput = () => { t.vol = +u.lvl.value; u.lvlO.textContent = Math.round(t.vol * 100) + '%'; };
+  u.wow.oninput = () => { t.wow = +u.wow.value; u.wowO.textContent = Math.round(t.wow * 100) + '%'; };
+  u.wa.oninput = () => { t.wearAmt = +u.wa.value; u.waO.textContent = Math.round(t.wearAmt * 100) + '%'; };
+  u.wearBtn.onclick = () => { t.wear = !t.wear; if (t.wear) ensureFresh(t); renderTrack(t); };
+  u.wearInfo = q('.wearInfo');
+  Object.assign(u, { lenSrc: q('.lenSrc'), lenSet: q('.lenSet'), lenSec: q('.lenSec'), lenSecRow: q('.lenSecRow'), lenTap: q('.lenTap'), lenNow: q('.lenNow') });
+  const spdNow = x => Math.pow(2, x.rateLog);
+  u.lenSrc.onchange = () => u.lenSecRow.classList.toggle('hidden', u.lenSrc.value !== 'sec');
+  u.lenSet.onclick = () => {
+    const v = u.lenSrc.value;
+    if (v.startsWith('loop')) {
+      // same real-time length as another loop, allowing for both speeds
+      const o = tracks[+v.slice(4)];
+      if (!o.len) { toast('Loop ' + (o.i + 1) + ' is empty.'); return; }
+      const real = (o.b - o.a) / spdNow(o);
+      setLength(t, real * (t.len ? spdNow(t) : 1), o.match || o.beatsSet ? +o.ui.fitBeats.value : 0);
+    } else if (v.startsWith('b')) {
+      const beats = +v.slice(1);
+      if (!masterBpm) { toast('Set a Beat match tempo first, or tap one in.'); return; }
+      const sec = beats * 60 / masterBpm;
+      setLength(t, sec * SR * (t.len && !t.match ? spdNow(t) : 1), beats);
+    } else if (v === 'sec') {
+      const sec = parseFloat(u.lenSec.value);
+      if (!(sec > 0)) { toast('Type a length in seconds.'); return; }
+      setLength(t, sec * SR * (t.len ? spdNow(t) : 1));
+    }
+  };
+  // tap once to start timing, tap again to set the length
+  u.lenTap.onclick = () => {
+    if (!t.tapAt) { t.tapAt = performance.now(); u.lenTap.classList.add('on'); u.lenTap.textContent = 'Tap again to set length'; return; }
+    const sec = (performance.now() - t.tapAt) / 1000; t.tapAt = 0;
+    u.lenTap.classList.remove('on'); u.lenTap.textContent = 'Tap length';
+    setLength(t, sec * SR * (t.len && !t.match ? spdNow(t) : 1));
+  };
+  q('.restoreBtn').onclick = () => {
+    if (!t.len) { toast('This loop is empty.'); return; }
+    if (restoreFresh(t)) { computePeaks(); toast('Loop ' + (t.i + 1) + ' is back to fresh tape, pass 1.'); }
+    else toast('No wear to undo on this loop yet.');
+  };
+  q('.countBtn').onclick = () => { t.passes = 0; toast('Pass count reset. The wear stays as it is.'); };
+  q('.keepBtn').onclick = () => {
+    if (!t.len) { toast('This loop is empty.'); return; }
+    t.fresh = t.data.slice(0, t.len); toast('Restore will now come back to the tape as it is right now.');
+  };
+  // the tape strip: drag a handle to trim, tap anywhere else to move the head
+  let drag = null;
+  const toSample = x => { const [v0, v1] = viewRange(t), r = u.strip.getBoundingClientRect(); return v0 + Math.max(0, Math.min(1, (x - r.left) / r.width)) * (v1 - v0); };
+  const toX = s => { const [v0, v1] = viewRange(t), r = u.strip.getBoundingClientRect(); return r.left + (s - v0) / (v1 - v0) * r.width; };
+  const moveTo = x => {
+    const s = Math.round(toSample(x)), m = MINSPAN();
+    if (drag === 'a') t.a = Math.max(0, Math.min(s, t.b - m));
+    else if (drag === 'b') t.b = Math.min(t.len, Math.max(s, t.a + m));
+    else if (drag === 'head') t.pos = Math.max(t.a, Math.min(t.b - 1, s));
+  };
+  u.strip.addEventListener('pointerdown', e => {
+    if (!t.len || t.state === 'recording') return;
+    const da = Math.abs(e.clientX - toX(t.a)), db = Math.abs(e.clientX - toX(t.b)), grab = 26;
+    drag = (da < grab || db < grab) ? (da <= db ? 'a' : 'b') : 'head';
+    if (da < grab && db < grab) drag = e.clientX < (toX(t.a) + toX(t.b)) / 2 ? 'a' : 'b';
+    try { u.strip.setPointerCapture(e.pointerId); } catch (_) {}
+    moveTo(e.clientX); e.preventDefault();
+  });
+  u.strip.addEventListener('pointermove', e => { if (drag) moveTo(e.clientX); });
+  const endDrag = () => { if (drag === 'a' || drag === 'b') { computePeaks(); applyMatch(t); renderTrack(t); } drag = null; };
+  u.strip.addEventListener('pointerup', endDrag);
+  u.strip.addEventListener('pointercancel', endDrag);
+  q('.zoomBtn').onclick = () => { if (!t.len) return; if (t.zoom) t.zoom = false; else zoomToTrim(t); computePeaks(); renderTrack(t); };
+  q('.cropBtn').onclick = () => { if (!t.len) return; cropTrack(t); computePeaks(); applyMatch(t); renderTrack(t); toast('Cropped Loop ' + (t.i + 1) + ' to ' + (t.len / SR).toFixed(2) + 's.'); };
+  q('.resetBtn').onclick = () => { if (!t.len) return; resetTrim(t); computePeaks(); applyMatch(t); renderTrack(t); };
+  u.zoomBtn = q('.zoomBtn'); u.tt = q('.tt');
+  u.bpmOut = q('.bpmOut');
+  q('.detBtn').onclick = () => { if (!t.len) { toast('This loop is empty.'); return; } showBPM(t); };
+  q('.fitBtn').onclick = () => {
+    if (!t.len) { toast('This loop is empty.'); return; }
+    const bpm = parseFloat(q('.fitBpm').value), beats = +q('.fitBeats').value;
+    if (!(bpm >= 20 && bpm <= 300)) { toast('Type a BPM between 20 and 300.'); return; }
+    // a loop of `beats` beats at `bpm`, measured at normal speed
+    const want = Math.round(beats * 60 / bpm * SR);
+    if (want > t.len) { toast('Not enough tape: ' + beats + ' beats at ' + bpm + ' needs ' + (want / SR).toFixed(2) + 's.'); return; }
+    t.b = Math.min(t.len, t.a + want);
+    if (t.b - t.a < want) t.a = t.b - want;
+    if (t.zoom) zoomToTrim(t);
+    computePeaks(); showBPM(t); applyMatch(t); renderTrack(t);
+  };
+  u.fitBpm = q('.fitBpm'); u.fitBeats = q('.fitBeats'); u.matchBtn = q('.matchBtn'); u.matchInfo = q('.matchInfo');
+  u.fitBeats.onchange = () => { applyMatch(t); renderTrack(t); };
+  u.matchBtn.onclick = () => {
+    if (!t.len) { toast('This loop is empty.'); return; }
+    t.match = !t.match;
+    if (t.match) {
+      if (!t.beatsSet) { const det = detectTempo(t.data, t.a, t.b); if (det) { const n = Math.round((t.b - t.a) / SR * det.bpm / 60); if (n >= 1) setBeatsSelect(t, n); } }
+      applyMatch(t);
+    }
+    renderTrack(t);
+  };
+  // mode, pitch, pan, filter, reverb send
+  Object.assign(u, { modeTape: q('.modeTape'), modeStr: q('.modeStr'), modeHelp: q('.modeHelp'), pitchSl: q('.pitchSl'), pit: q('.pit'), pitO: q('.pitO'),
+    pan: q('.pan'), panO: q('.panO'), cut: q('.cut'), cutO: q('.cutO'), snd: q('.snd'), sndO: q('.sndO'),
+    autoCount: q('.autoCount'), chips: el.querySelectorAll('.chip'), laneName: q('.laneName'), laneIn: q('.laneIn'), laneViz: q('.laneViz'),
+    laneShape: q('.laneShape'), laneDepth: q('.laneDepth'), laneDepthO: q('.laneDepthO'), laneRate: q('.laneRate'), laneRateO: q('.laneRateO'),
+    laneRateLbl: q('.laneRateLbl'), laneSync: q('.laneSync'), laneRetrig: q('.laneRetrig'), laneNote: q('.laneNote'), autoBox: q('.pAuto'),
+    tabs: el.querySelectorAll('.tab'), panels: { mix: q('.pMix'), tempo: q('.pTempo'), wear: q('.pWear'), auto: q('.pAuto') } });
+  // one panel open at a time; tap the open tab again to close it
+  u.tabs.forEach(b => b.onclick = () => { t.panel = t.panel === b.dataset.p ? null : b.dataset.p; if (t.panel === 'tempo') fillLenMenu(t); renderTabs(t); });
+  u.modeTape.onclick = () => { t.stretch = false; renderTrack(t); };
+  u.modeStr.onclick = () => { if (!t.stretch) { t.gPh = [0, GRAIN / 2]; t.gStart = [t.pos, t.pos]; } t.stretch = true; renderTrack(t); };
+  u.pit.oninput = () => { t.pitch = +u.pit.value; u.pitO.textContent = fmtSt(t.pitch); };
+  u.pan.oninput = () => { t.pan = +u.pan.value; u.panO.textContent = fmtPan(t.pan); };
+  u.cut.oninput = () => { t.cut = cutHz(+u.cut.value); u.cutO.textContent = fmtHz(t.cut); };
+  u.snd.oninput = () => { t.send = +u.snd.value; u.sndO.textContent = Math.round(t.send * 100) + '%'; };
+  // automation editor: pick a lane with the chips, edit it below
+  u.chips.forEach(c => c.onclick = () => { t.selLane = c.dataset.k; renderLane(t); });
+  const L = () => t.lanes[t.selLane];
+  u.laneIn.onclick = () => { const l = L(); l.on = !l.on; if (l.on) retrigger(l); renderLane(t); };
+  u.laneShape.onchange = () => { const l = L(); l.shape = u.laneShape.value; retrigger(l); renderLane(t); };
+  u.laneDepth.oninput = () => { L().depth = +u.laneDepth.value; renderLane(t, true); };
+  u.laneRate.oninput = () => { const l = L(); if (l.sync) l.divI = +u.laneRate.value; else l.rateV = +u.laneRate.value; renderLane(t, true); };
+  u.laneSync.onclick = () => { const l = L(); l.sync = !l.sync; retrigger(l); renderLane(t); };
+  u.laneRetrig.onclick = () => { retrigger(L()); };
+  spd(); u.lvl.oninput(); u.wow.oninput(); u.wa.oninput(); u.pit.oninput(); u.pan.oninput(); u.cut.oninput(); u.snd.oninput();
+  renderLane(t);
+}
+
+function fmtSt(x) { return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1) + ' st'; }
+function fmtPan(x) { return Math.abs(x) < 0.02 ? 'Centre' : (x < 0 ? 'L ' : 'R ') + Math.round(Math.abs(x) * 100); }
+function cutHz(v) { return v >= 0.999 ? 20000 : 80 * Math.pow(250, v); }
+function cutV(hz) { return hz >= 20000 ? 1 : Math.log(hz / 80) / Math.log(250); }
+function fmtHz(h) { return h >= 20000 ? 'Open' : h >= 1000 ? (h / 1000).toFixed(1) + ' kHz' : Math.round(h) + ' Hz'; }
+function fmtRate(l) {
+  if (l.sync) { const b = BEAT_DIVS[l.divI], bt = b < 1 ? '1/' + (1 / b) + ' beat' : b + (b === 1 ? ' beat' : ' beats'); return ONCE(l.shape) ? 'over ' + bt : '1 cycle / ' + bt; }
+  const hz = laneHz(l);
+  if (ONCE(l.shape)) { const sec = 1 / hz; return 'over ' + (sec >= 10 ? Math.round(sec) : sec.toFixed(1)) + ' s'; }
+  return hz >= 1 ? hz.toFixed(2) + ' Hz' : '1 cycle / ' + (1 / hz >= 10 ? Math.round(1 / hz) : (1 / hz).toFixed(1)) + ' s';
+}
+function fillLenMenu(t) {
+  const u = t.ui; if (!u.lenSrc) return;
+  const keep = u.lenSrc.value;
+  const opts = tracks.filter(o => o !== t).map(o => [`loop${o.i}`, `Same as Loop ${o.i + 1}` + (o.len ? ` (${((o.b - o.a) / SR / Math.pow(2, o.rateLog)).toFixed(2)}s)` : ' (empty)')]);
+  [4, 8, 16, 32, 64].forEach(b => opts.push([`b${b}`, `${b} beats` + (masterBpm ? ` at ${fmtBpm(masterBpm)} BPM` : '')]));
+  opts.push(['sec', 'Seconds…']);
+  u.lenSrc.innerHTML = opts.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+  if ([...u.lenSrc.options].some(o => o.value === keep)) u.lenSrc.value = keep;
+  u.lenSecRow.classList.toggle('hidden', u.lenSrc.value !== 'sec');
+  u.lenNow.textContent = t.len ? ((t.b - t.a) / SR).toFixed(2) + 's' : t.presetLen ? 'next take: ' + (t.presetLen / SR).toFixed(2) + 's' : 'not set';
+}
+function renderTabs(t) {
+  const u = t.ui; if (!u.tabs) return;
+  u.tabs.forEach(b => {
+    const p = b.dataset.p;
+    b.classList.toggle('sel', t.panel === p);
+    b.classList.toggle('lit', (p === 'wear' && t.wear) || (p === 'tempo' && t.match) || (p === 'mix' && t.stretch) || (p === 'auto' && LANES.some(d => t.lanes[d.key].on)));
+    u.panels[p].classList.toggle('hidden', t.panel !== p);
+  });
+}
+function renderLane(t, light) {
+  const u = t.ui, def = LANES.find(d => d.key === t.selLane), l = t.lanes[t.selLane];
+  u.chips.forEach(c => { c.classList.toggle('sel', c.dataset.k === t.selLane); c.classList.toggle('lit', t.lanes[c.dataset.k].on); });
+  const n = LANES.filter(d => t.lanes[d.key].on).length;
+  u.autoCount.textContent = n ? ' · ' + n : '';
+  u.laneDepthO.textContent = def.fmt(l.depth);
+  u.laneRateO.textContent = fmtRate(l);
+  u.laneRateLbl.textContent = ONCE(l.shape) ? 'Time' : 'Rate';
+  renderTabs(t);
+  if (t.panel === 'tempo') fillLenMenu(t);
+  if (light) return;
+  u.laneName.textContent = def.name;
+  u.laneIn.textContent = l.on ? 'In' : 'Out';
+  u.laneIn.classList.toggle('on', l.on);
+  u.laneShape.value = l.shape;
+  u.laneDepth.value = l.depth;
+  u.laneSync.classList.toggle('on', l.sync);
+  if (l.sync) { u.laneRate.min = 0; u.laneRate.max = BEAT_DIVS.length - 1; u.laneRate.step = 1; u.laneRate.value = l.divI; }
+  else { u.laneRate.min = 0; u.laneRate.max = 1; u.laneRate.step = 0.001; u.laneRate.value = l.rateV; }
+  const notes = [];
+  if (t.selLane === 'wear' && !t.wear) notes.push('Turn on Tape wear above for this lane to do anything.');
+  if (t.selLane === 'speed' && t.match) notes.push('This loop is matched to the tempo, so the Speed lane sits out.');
+  if (t.selLane === 'pitch' && t.match && !t.stretch) notes.push('Matched loops in Tape mode hold their speed, so switch to Stretch for the Pitch lane.');
+  if (t.selLane === 'pitch' && !t.stretch && !t.match) notes.push('In Tape mode pitch and speed move together, like real tape.');
+  if (l.sync) notes.push('Synced lanes follow the Beat match tempo (120 BPM if none is set).');
+  u.laneNote.textContent = notes.join(' ');
+}
+
+function renderTrack(t) {
+  const u = t.ui; if (!u.el) return;
+  u.el.classList.toggle('recording', t.state === 'recording');
+  u.el.classList.toggle('dub', t.state === 'dub');
+  u.el.classList.toggle('playing', t.state === 'playing');
+  const recWord = source === 'mic' ? '● Record' : '● Bounce';
+  const labels = { empty: recWord, recording: 'Close loop', playing: '+ Overdub', dub: 'End overdub', stopped: '+ Overdub' };
+  u.main.textContent = labels[t.state];
+  u.main.className = 'main' + (t.state === 'recording' || t.state === 'empty' ? ' rec' : t.state === 'dub' ? ' on' : '');
+  u.play.textContent = t.state === 'recording' ? 'Cancel' : (t.state === 'playing' || t.state === 'dub') ? '■ Stop' : '▶ Play';
+  u.play.disabled = t.state === 'empty';
+  u.rev.classList.toggle('on', t.rev);
+  u.mute.classList.toggle('on', t.mute);
+  u.solo.classList.toggle('on', t.solo);
+  if (u.wrapRnd) {
+    u.wrapSame.classList.toggle('on', t.wrap === 'same'); u.wrapRnd.classList.toggle('on', t.wrap === 'rand'); u.wrapBeat.classList.toggle('on', t.wrap === 'beat');
+    u.wrapHelp.textContent = t.match ? 'Off for matched loops, which stay on the beat.'
+      : t.wrap === 'rand' ? 'Each pass starts at a new random place.'
+      : t.wrap === 'beat' ? 'Each pass starts on a random beat of the loop.'
+      : 'Each pass returns to the start.';
+  }
+  u.el.classList.toggle('silenced', !t.solo && tracks.some(x => x.solo));
+  u.wearBtn.textContent = t.wear ? 'On' : 'Off';
+  u.wearBtn.classList.toggle('on', t.wear);
+  u.wearSl.classList.toggle('hidden', !t.wear);
+  u.zoomBtn.classList.toggle('on', t.zoom);
+  u.modeTape.classList.toggle('on', !t.stretch); u.modeStr.classList.toggle('on', t.stretch);
+  u.pitchSl.classList.toggle('hidden', !t.stretch);
+  u.modeHelp.textContent = t.stretch ? 'Speed changes length only. Pitch is separate.' : 'Speed changes pitch too, like real tape.';
+  if (u.laneName) renderLane(t);
+  renderTabs(t);
+  u.matchBtn.classList.toggle('on', t.match);
+  u.matchBtn.textContent = t.match ? 'Matched' : 'Match';
+  if (t.match && t.native) {
+    const st = 12 * t.rateLog, half = t.mult > 1 ? ' · double time' : t.mult < 1 ? ' · half time' : '';
+    u.matchInfo.textContent = fmtBpm(t.native) + ' → ' + fmtBpm(masterBpm) + ' BPM · ' + (t.stretch ? 'pitch kept' : (st >= 0 ? '+' : '−') + Math.abs(st).toFixed(1) + ' semitones') + half;
+  } else u.matchInfo.textContent = 'Match: follow the master tempo';
+  if (t.ui.spd.value != t.rateLog || t.match) { u.spd.value = t.rateLog; u.spdO.textContent = '×' + Math.pow(2, t.rateLog).toFixed(2); }
+}
+
+/* ---------- tempo ---------- */
+// Finds the beat period from onsets (circular autocorrelation, since the
+// loop repeats), then lines it up with the loop length, which gives an exact
+// tempo when the loop was cut on the beat.
+function detectTempo(d, a, b) {
+  const hop = 256, n = Math.floor((b - a) / hop);
+  if (n < 32) return null;
+  const env = new Float32Array(n), on = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0; const o = a + i * hop;
+    for (let j = 0; j < hop; j++) { const x = d[o + j]; s += x * x; }
+    env[i] = Math.log(1e-7 + s / hop);
+  }
+  let mean = 0;
+  for (let i = 0; i < n; i++) { on[i] = Math.max(0, env[i] - env[(i - 1 + n) % n]); mean += on[i]; }
+  mean /= n; for (let i = 0; i < n; i++) on[i] -= mean;
+  const fps = SR / hop, lagMin = Math.max(2, Math.floor(fps * 60 / 200)), lagMax = Math.min(n - 1, Math.ceil(fps * 60 / 50));
+  if (lagMax <= lagMin + 2) return null;
+  const ac = new Float32Array(lagMax + 2);
+  let zero = 0; for (let i = 0; i < n; i++) zero += on[i] * on[i];
+  for (let L = lagMin - 1; L <= lagMax + 1; L++) { let s = 0; for (let i = 0; i < n; i++) s += on[i] * on[(i + L) % n]; ac[L] = s; }
+  let best = -1, bestScore = -Infinity;
+  for (let L = lagMin; L <= lagMax; L++) {
+    const bpm = 60 * fps / L;
+    const w = Math.exp(-0.5 * Math.pow(Math.log2(bpm / 115) / 0.9, 2)); // gentle lean toward everyday tempos
+    const sc = (ac[L] + 0.5 * (2 * L <= lagMax ? ac[2 * L] : 0)) * w;
+    if (sc > bestScore) { bestScore = sc; best = L; }
+  }
+  const y0 = ac[best - 1], y1 = ac[best], y2 = ac[best + 1], den = y0 - 2 * y1 + y2;
+  const lag = best + (den !== 0 ? 0.5 * (y0 - y2) / den : 0);
+  return { bpm: 60 * fps / lag, confidence: zero > 0 ? Math.max(0, ac[best] / zero) : 0 };
+}
+function fmtBpm(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+function showBPM(t) {
+  const u = t.ui, sec = (t.b - t.a) / SR, sp = Math.pow(2, t.rateLog);
+  const det = detectTempo(t.data, t.a, t.b);
+  let html = '', main = null;
+  if (det) {
+    const beats = Math.round(sec * det.bpm / 60);
+    const grid = beats >= 1 ? 60 * beats / sec : 0;
+    if (grid && Math.abs(grid - det.bpm) / det.bpm < 0.04) {
+      main = grid;
+      html = `<b>${fmtBpm(grid)}</b> BPM <span class="alt">· loop is ${beats} beat${beats > 1 ? 's' : ''}</span>`;
+    } else {
+      main = det.bpm;
+      html = `<b>≈ ${fmtBpm(det.bpm)}</b> BPM <span class="alt">· the trim isn't on the beat, so this is approximate</span>`;
+    }
+    if (det.confidence < 0.15) html += `<br><span class="alt">Weak pulse in this sound. Trust the loop-length list below more.</span>`;
+  } else {
+    html = `<span class="alt">Too short to hear a pulse. Here are tempos that fit the loop length.</span>`;
+  }
+  if (main && Math.abs(sp - 1) > 0.005) html += `<br><span class="alt">At current speed ×${sp.toFixed(2)}: <strong style="color:var(--ink)">${fmtBpm(main * sp)} BPM</strong></span>`;
+  // tempos the loop length allows, if it's really 1–32 beats long
+  const cands = [1, 2, 3, 4, 6, 8, 12, 16, 32].map(k => ({ k, bpm: 60 * k / sec })).filter(c => c.bpm >= 50 && c.bpm <= 200);
+  if (cands.length) {
+    html += `<br><span class="alt">If it's cut on the beat, tap one: ` + cands.map(c => `<button data-b="${fmtBpm(c.bpm)}">${c.k} beats: ${fmtBpm(c.bpm)}</button>`).join('') + `</span>`;
+  }
+  html += `<br><span class="alt">${(t.a / SR).toFixed(3)}–${(t.b / SR).toFixed(3)}s · ${sec.toFixed(3)}s long</span>`;
+  u.bpmOut.innerHTML = html;
+  u.bpmOut.querySelectorAll('button[data-b]').forEach(bt => bt.onclick = () => { u.fitBpm.value = bt.dataset.b; });
+  if (main) u.fitBpm.value = fmtBpm(main);
+  if (det) { const n = Math.round(sec * det.bpm / 60); if (n >= 1) setBeatsSelect(t, n); }
+  applyMatch(t); renderTrack(t);
+}
+
+function setBeatsSelect(t, n) {
+  const opts = [...t.ui.fitBeats.options].map(o => +o.value);
+  if (!opts.includes(n)) { const o = document.createElement('option'); o.value = n; o.textContent = n + ' beats'; t.ui.fitBeats.appendChild(o); }
+  t.ui.fitBeats.value = n; t.beatsSet = true;
+}
+
+/* tap tempo */
+let taps = [];
+function tapTempo() {
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+  taps.push(now); if (taps.length > 8) taps.shift();
+  if (taps.length < 2) { $('tapBtn').textContent = 'Tap… '; return; }
+  const iv = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
+  $('tapBtn').textContent = 'Tap: ' + fmtBpm(60000 / iv) + ' BPM';
+}
+
+function computePeaks() {
+  for (const t of tracks) {
+    const len = t.state === 'recording' ? t.recLen : t.len;
+    if (!len || !t.data) continue;
+    const [v0, v1] = viewRange(t);
+    const bins = t.peaks.length, per = (v1 - v0) / bins, stride = Math.max(1, Math.floor(per / 48));
+    for (let b = 0; b < bins; b++) {
+      let m = 0; const a = Math.floor(v0 + b * per), z = Math.max(a + 1, Math.floor(v0 + (b + 1) * per));
+      for (let j = a; j < z; j += stride) { const v = Math.abs(t.data[j]); if (v > m) m = v; }
+      t.peaks[b] = m;
+    }
+  }
+}
+
+function sizeCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  return dpr;
+}
+
+let lastT = performance.now();
+const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(now) {
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  for (const t of tracks) {
+    drawLane(t);
+    const u = t.ui, moving = t.state === 'playing' || t.state === 'dub' || t.state === 'recording';
+    // status line
+    const secs = (t.state === 'recording' ? t.recLen : t.len) / SR;
+    if (t.state === 'empty') u.st.textContent = t.presetLen ? 'blank · ' + (t.presetLen / SR).toFixed(2) + 's set' : 'blank tape';
+    else if (t.state === 'recording') u.st.textContent = 'rec ' + secs.toFixed(1) + 's' + (t.presetLen ? ' / ' + (t.presetLen / SR).toFixed(1) + 's' : '');
+    else u.st.textContent = ((t.b - t.a) / SR).toFixed(2) + 's · pass ' + (t.passes + 1);
+    if (u.wearInfo && t.panel === 'wear') u.wearInfo.textContent = !t.len ? '' : 'Pass ' + (t.passes + 1) + (t.fresh ? ' · fresh copy kept' : t.wear ? '' : ' · no wear yet');
+    if (t.len && t.state !== 'recording') {
+      const trimmed = t.a > 0 || t.b < t.len;
+      u.tt.textContent = trimmed ? (t.a / SR).toFixed(2) + '–' + (t.b / SR).toFixed(2) + 's of ' + secs.toFixed(1) + 's' : 'Trim';
+    } else u.tt.textContent = 'Trim';
+    // reels
+    if (moving && !reduced) t.angle += (t.state === 'recording' ? 1 : Math.pow(2, t.rateLog) * (t.rev ? -1 : 1)) * dt * 160;
+    const p = t.len ? (t.pos - t.a) / Math.max(1, t.b - t.a) : (t.state === 'recording' ? Math.min(1, t.recLen / (SR * MAXLEN)) : 0);
+    u.hubs.forEach(h => h.setAttribute('transform', `rotate(${t.angle.toFixed(1)} 42 42)`));
+    u.packs[0].setAttribute('r', (14 + 24 * (1 - p)).toFixed(1));
+    u.packs[1].setAttribute('r', (14 + 24 * p).toFixed(1));
+    // tape span between reels
+    const sp = u.span, sd = sizeCanvas(sp), sx = sp.getContext('2d');
+    sx.clearRect(0, 0, sp.width, sp.height);
+    sx.fillStyle = '#6b4527'; sx.fillRect(0, sp.height * 0.42, sp.width, sp.height * 0.16);
+    sx.fillStyle = '#c9c4b4'; sx.fillRect(sp.width / 2 - 7 * sd, sp.height * 0.2, 14 * sd, sp.height * 0.6);
+    sx.fillStyle = moving ? (t.state === 'playing' ? '#7fbf6a' : t.state === 'dub' ? '#e8a33d' : '#e0482f') : '#3b3c35';
+    sx.fillRect(sp.width / 2 - 2 * sd, sp.height * 0.32, 4 * sd, sp.height * 0.36);
+    // waveform strip
+    const c = u.strip, dpr = sizeCanvas(c), g = c.getContext('2d'), W = c.width, H = c.height;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = '#2a1c11'; g.fillRect(0, 0, W, H);
+    const bins = t.peaks.length, bw = W / bins;
+    let pk = 0.0001; for (let b = 0; b < bins; b++) pk = Math.max(pk, t.peaks[b]);
+    const scale = Math.min(1 / pk, 4);
+    for (let b = 0; b < bins; b++) {
+      const v = Math.min(1, t.peaks[b] * scale), h = Math.max(1, v * (H * 0.86));
+      g.fillStyle = t.wear ? `rgba(230,200,150,${0.35 + 0.6 * v})` : `rgba(230,225,211,${0.35 + 0.6 * v})`;
+      g.fillRect(b * bw + 0.5, (H - h) / 2, Math.max(1, bw - 1), h);
+    }
+    if (t.len && t.state !== 'recording') {
+      const [v0, v1] = viewRange(t), X = s => (s - v0) / (v1 - v0) * W;
+      const xa = X(t.a), xb = X(t.b);
+      // shade the tape outside the loop
+      g.fillStyle = 'rgba(10,8,6,0.68)';
+      if (xa > 0) g.fillRect(0, 0, xa, H);
+      if (xb < W) g.fillRect(xb, 0, W - xb, H);
+      // playhead
+      const x = X(t.pos);
+      g.fillStyle = t.state === 'dub' ? '#e8a33d' : '#e6e1d3'; g.fillRect(x - dpr, 0, 2 * dpr, H);
+      // trim handles: a bar with a grab tab
+      g.fillStyle = '#e8a33d';
+      [[xa, 1], [xb, -1]].forEach(([hx, dir]) => {
+        g.fillRect(hx - 1.5 * dpr, 0, 3 * dpr, H);
+        const tw = 12 * dpr, th = 18 * dpr, tx = dir > 0 ? hx : hx - tw;
+        g.fillRect(tx, 0, tw, th); g.fillRect(tx, H - th, tw, th);
+      });
+    }
+  }
+  requestAnimationFrame(draw);
+}
+const VIZ_RND = Array.from({ length: 9 }, () => Math.random() * 2 - 1);
+function drawLane(t) {
+  const u = t.ui; if (!u.autoBox || t.panel !== 'auto') return;
+  const l = t.lanes[t.selLane], c = u.laneViz, dpr = sizeCanvas(c), g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  g.strokeStyle = '#2b2c27'; g.lineWidth = dpr; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+  const fake = { ...l };
+  const y = v => H / 2 - v * (H / 2 - 5 * dpr);
+  g.strokeStyle = l.on ? '#e8a33d' : '#5b5a52'; g.lineWidth = 2 * dpr; g.beginPath();
+  for (let x = 0; x <= W; x += dpr) {
+    const ph = x / W; let v;
+    if (l.shape === 'steps') v = VIZ_RND[Math.min(8, Math.floor(ph * 4))] ;
+    else if (l.shape === 'drift') { const i = Math.floor(ph * 4), f = ph * 4 - i, cc = (1 - Math.cos(Math.PI * f)) / 2; v = VIZ_RND[i] + (VIZ_RND[i + 1] - VIZ_RND[i]) * cc; }
+    else v = shapeVal(fake, ONCE(l.shape) ? ph * 1.25 : ph);
+    x === 0 ? g.moveTo(x, y(v)) : g.lineTo(x, y(v));
+  }
+  g.stroke();
+  if (l.on && l.vizPh != null) {
+    const ph = ONCE(l.shape) ? Math.min(1.25, l.vizPh) / 1.25 : (l.shape === 'steps' || l.shape === 'drift' ? null : l.vizPh);
+    const v = l.depth > 0 ? l.m / l.depth : 0;
+    g.fillStyle = '#e6e1d3';
+    if (ph == null) { g.fillRect(0, y(v) - dpr, W, 2 * dpr); }
+    else { g.beginPath(); g.arc(ph * W, y(v), 4 * dpr, 0, Math.PI * 2); g.fill(); }
+  }
+}
+
+tracks.forEach(t => { buildTrack(t); renderTrack(t); });
+setSource('mic');
+$('micNote').textContent = 'Tap “Thread the tape” to start the audio.';
+
+$('startBtn').onclick = async () => {
+  $('startBtn').disabled = true; $('startBtn').textContent = 'Threading…';
+  try { await boot(); $('start').remove(); }
+  catch (e) { $('startBtn').disabled = false; $('startBtn').textContent = 'Thread the tape'; toast('Audio could not start: ' + e.message); }
+};
+})();
+</script>
+</body>
+</html>
